@@ -64,3 +64,8 @@ SHA-256: samasa.json `c7aac59c09d3b22ddbc28b3894ddab72404c833f08da15474ee2f27a16
 - ตรวจหลักลบสระหน้า/หลังและนิคคหิตใน [บาลีธันเดอร์ สนธิ](https://thunder.purivaro.com/grammar-study/sandhi) และ [sandhi-lopa.json รุ่น 4](https://thunder.purivaro.com/app/data/grammar-units/sandhi-lopa.json) ไม่อ้างว่าบัตรต้นทางมีสองคำในภาพตรงกันทุกคำ
 - เทียบ [Charles Duroiselle, A Practical Grammar of the Pāli Language](https://www.buddhanet.net/pdf_file/paligram.pdf): §17, §18, §26 การลบสระ; §39 นิคคหิตเป็นนาสิกท้ายวรรค; §42 นิคคหิตหน้าสระเป็น ม; §46 ลบสระหลังนิคคหิต เช่น kiṃ + iti → kinti; §545(v) มี rājaputto = rañño putto โดยตรง
 - SHA-256: JSON `d43911ad247a7dfdd135284c14fe79251838954b4df092e831bbac46e2ec2e5d`; PDF `8830da8e19ab8dcc4025f64e081bf0dce5130446d0602ccff4e4a4ebf3f91d89`
+
+## แผนสอบและห้องเขียนจากความจำ (28 พ.ย. 2569)
+- ปฏิทินสำนักงานแม่กองบาลีสนามหลวง ปี 2570: https://www.infopali.net/paliexam/y70/exam_timeline70.pdf ประโยค 1–2 วันที่ 3–4 มีนาคม 2570 ตรวจในแชตเลขาส่วนตัว
+- โครงสร้างเจ็ดหมวดและลิงก์ทบทวนเพิ่มเติม: https://thunder.purivaro.com/grammar-study ; นาม https://thunder.purivaro.com/grammar-study/nama ; อาขยาต https://thunder.purivaro.com/grammar-study/akhyata
+- ห้องเขียนใหม่เรียบเรียงจากตัวอย่างของคอร์สเดิม ไม่คัดคลังข้อสอบหรือเฉลยภายนอก ไม่เรียกแบบฝึกแต่งใหม่ว่าข้อสอบจริง ติ อนฺติ / สิ ถ / มิ ม จำกัดเฉพาะวัตตมานา ปรัสสบท ไม่เหมารวมทุกหมวด

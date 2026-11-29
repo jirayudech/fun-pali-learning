@@ -1,3 +1,4 @@
+import { createStudyPlanController } from './study-plan-ui.js?v=20261128-plan1';
 import { config } from './config.js?v=20261031-pdf1';
 import { lessons, recommend } from './lessons.js?v=20261031-pdf1';
 import { paliMarkup, paliText } from './pali-script.js?v=20261031-pdf1';
@@ -28,10 +29,12 @@ const chants = createChantController({ storageKey: () => `pali-chants-v1:${demo 
 const exams = createExamController({ storageKey: () => `pali-exams-v1:${demo ? 'demo' : dashboard?.user?.id || session?.user?.id || 'this-device'}`, show: shell, notify: toast });
 const daily = createDailyController({ storageKey: () => `pali-daily-v1:${demo ? 'demo' : dashboard?.user?.id || session?.user?.id || 'this-device'}`,
   context: () => ({ history: learningHistory(), reported: dashboard.reportedLessons || [], lessonTitle: id => lessonById(id).title, lessonCount: lessons.length }), show: shell, notify: toast });
+const studyPlan = createStudyPlanController({ storageKey: () => `pali-study-plan-v1:${demo ? 'demo' : dashboard?.user?.id || session?.user?.id || 'this-device'}`, examStorageKey: () => `pali-exams-v1:${demo ? 'demo' : dashboard?.user?.id || session?.user?.id || 'this-device'}`, context: () => ({ history: learningHistory() }), show: shell, notify: toast });
 const esc = text => String(text ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const lessonById = id => lessons.find(l => l.id === id);
 function entryView() {
   const params = new URLSearchParams(location.search);
+  if (params.get('plan') === '1' || sessionStorage.getItem('pali-open-plan') === '1') return 'plan';
   if (publicChant(sessionStorage.getItem(CHANT_TARGET_KEY))) return 'chants';
   if (params.get('daily') === '1' || sessionStorage.getItem('pali-open-daily') === '1') return 'daily';
   if (params.get('course') === 'akkhara' || sessionStorage.getItem('pali-open-akkhara') === '1') return 'akkhara';
@@ -66,7 +69,7 @@ async function request(path, { method = 'GET', data, authenticated = true } = {}
 function button(label, action, extra = '') { return `<button class="button ${extra}" data-action="${action}">${label}</button>`; }
 function brand() { return '<a class="brand" href="./"><span class="brand-icon">ป</span><span>บาลีทีละนิด<small>PĀLI LEARNING</small></span></a>'; }
 function publicHeader() {
-  return `<header class="public-header">${brand()}<nav aria-label="เมนูหลัก"><button class="button secondary" data-action="public-chants">บทสวดมนต์</button><button class="button secondary" data-action="learning-home">เรียนบาลี</button><button class="button" data-action="${session && !demo ? 'nav:home' : 'auth-open'}">${session && !demo ? 'พื้นที่เรียนรู้ของฉัน' : 'เข้าสู่ระบบ'}</button></nav></header>`;
+  return `<header class="public-header">${brand()}<nav aria-label="เมนูหลัก"><button class="button secondary" data-action="public-chants">บทสวดมนต์</button><button class="button secondary" data-action="learning-home">เรียนบาลี</button><button class="button secondary" data-action="plan-open">แผนสอบประโยค 1–2</button><button class="button" data-action="${session && !demo ? 'nav:home' : 'auth-open'}">${session && !demo ? 'พื้นที่เรียนรู้ของฉัน' : 'เข้าสู่ระบบ'}</button></nav></header>`;
 }
 function syncChantUrl(id) {
   if (publicChant(id)) history.replaceState(null, '', chantShareUrl(id));
@@ -101,7 +104,7 @@ function renderAuth(message = '') {
 function shell(content) {
   const name = dashboard.user.name;
   const active = view === 'game' || view === 'game-result' ? 'games' : view.startsWith('lesson:') || view === 'quiz' || view === 'result' ? 'lessons' : view;
-  app.innerHTML = `<div class="shell"><aside class="sidebar">${brand()}<nav class="nav" aria-label="เมนูหลัก">${[['home', '⌂', 'พื้นที่เรียนรู้'], ['daily', '☀', 'ภารกิจประจำวัน'], ['chants', '♫', 'ฝึกท่องบทสวด'], ['lessons', '▤', 'บทเรียนทั้งหมด'], ['akkhara', 'อ', 'อักขรวิธี'], ['exams', '✎', 'ซ้อมสอบประโยค 1–2'], ['games', '⚡', 'เกมไวยากรณ์'], ['leaderboard', '♜', 'อันดับประจำสัปดาห์'], ['history', '◷', 'ประวัติการเรียน'], ['tutor', '✦', 'ติวเตอร์ส่วนตัว']].map(([id, icon, label]) => `<button data-action="nav:${id}" class="${active === id ? 'active' : ''}"><span>${icon}</span>${label}</button>`).join('')}</nav><div class="side-note">“เรียนรู้ทีละน้อย<br>แต่เรียนรู้อย่างสม่ำเสมอ”<p>พื้นที่เล็ก ๆ สำหรับการเติบโต<br>ในทุกวันของคุณ</p></div></aside><main class="main"><header class="topbar"><span>เส้นทางการเรียนรู้ของคุณ</span><div class="account"><span class="avatar">${esc(Array.from(name)[0] || 'ป')}</span><span>${esc(name)}</span>${button(demo ? 'ออกจากโหมดทดลอง' : 'ออกจากระบบ', 'logout', 'secondary small')}</div></header>${demo ? '<div class="banner">โหมดทดลอง • ประวัติอยู่ในเบราว์เซอร์นี้เท่านั้น ยังไม่ใช่บัญชีออนไลน์</div>' : ''}${content}<footer class="footer">บาลีทีละนิด · เรียนด้วยความเข้าใจ เติบโตตามจังหวะของคุณ</footer></main></div>`;
+  app.innerHTML = `<div class="shell"><aside class="sidebar">${brand()}<nav class="nav" aria-label="เมนูหลัก">${[['home', '⌂', 'พื้นที่เรียนรู้'], ['plan', '▦', 'แผนสอบของฉัน'], ['daily', '☀', 'ภารกิจประจำวัน'], ['chants', '♫', 'ฝึกท่องบทสวด'], ['lessons', '▤', 'บทเรียนทั้งหมด'], ['akkhara', 'อ', 'อักขรวิธี'], ['exams', '✎', 'ซ้อมสอบประโยค 1–2'], ['games', '⚡', 'เกมไวยากรณ์'], ['leaderboard', '♜', 'อันดับประจำสัปดาห์'], ['history', '◷', 'ประวัติการเรียน'], ['tutor', '✦', 'ติวเตอร์ส่วนตัว']].map(([id, icon, label]) => `<button data-action="nav:${id}" class="${active === id ? 'active' : ''}"><span>${icon}</span>${label}</button>`).join('')}</nav><div class="side-note">“เรียนรู้ทีละน้อย<br>แต่เรียนรู้อย่างสม่ำเสมอ”<p>พื้นที่เล็ก ๆ สำหรับการเติบโต<br>ในทุกวันของคุณ</p></div></aside><main class="main"><header class="topbar"><span>เส้นทางการเรียนรู้ของคุณ</span><div class="account"><span class="avatar">${esc(Array.from(name)[0] || 'ป')}</span><span>${esc(name)}</span>${button(demo ? 'ออกจากโหมดทดลอง' : 'ออกจากระบบ', 'logout', 'secondary small')}</div></header>${demo ? '<div class="banner">โหมดทดลอง • ประวัติอยู่ในเบราว์เซอร์นี้เท่านั้น ยังไม่ใช่บัญชีออนไลน์</div>' : ''}${content}<footer class="footer">บาลีทีละนิด · เรียนด้วยความเข้าใจ เติบโตตามจังหวะของคุณ</footer></main></div>`;
   const nav = app.querySelector('.nav'), activeNav = nav?.querySelector('.active');
   if (nav && activeNav && nav.scrollWidth > nav.clientWidth) {
     const current = activeNav.getBoundingClientRect(), bounds = nav.getBoundingClientRect();
@@ -121,10 +124,11 @@ function home() {
   const recommended = lessonById(recommendation.lessonId);
   const mastered = recommendation.stats.filter(s => s.learned).length;
   const average = history.length ? Math.round(history.reduce((n, h) => n + h.score / h.total, 0) / history.length * 100) : 0;
-  shell(`<div class="heading"><div><div class="eyebrow">YOUR LEARNING SPACE</div><h1>สวัสดี ${esc(user.name)} <span aria-hidden="true">☀</span></h1><p class="muted">ฝึกบาลีอักษรไทย เพื่อก้าวสู่สนามหลวงทีละขั้น</p></div><span class="badge">ประโยค 1–2 · 3–4 มี.ค. 2570</span></div><section class="bottom-note chant-home"><img src="./assets/kathina.svg" alt="" width="140" height="90"><div><span class="badge">เร่งด่วน · ๑ พ.ย. ๒๕๖๙</span><h2>ซ้อมสวดกฐิน · อีก ${daysToKathina()} วัน</h2><p>กาเล อนุโมทนากฐิน · บทองค์ที่ ๓ · ญัตติทุติยกรรมวาจา</p></div>${button('ฝึกกาเล →', `practice-chant:${FEATURED_CHANT}`)}${button('เลือกบทสวด', 'nav:chants', 'secondary')}</section>${daily.teaser()}${akkharaTeaser()}<section class="hero"><div><div class="eyebrow">บทเรียนที่แนะนำสำหรับคุณ</div><h2>${recommended.title}</h2><p>${recommendation.reason}</p><p><span class="badge">${recommended.minutes} นาที · ${recommended.level}</span></p>${button('เริ่มเรียนต่อ →', `lesson:${recommended.id}`, 'light')}</div><div class="hero-art"><img src="${art.guide}" alt="น้องช้างใบลานถือหนังสือ" width="180" height="180"></div></section><div class="stats"><div class="stat"><span class="muted">บทเรียนที่เรียนแล้ว</span><div class="value">${mastered}<small>/ ${lessons.length} บท</small></div><span class="muted">จากผลฝึกและการแจ้งว่าเรียนแล้ว</span></div><div class="stat"><span class="muted">ฝึกฝนแล้ว</span><div class="value">${history.length}<small>ครั้ง</small></div><span class="muted">ทุกครั้งคืออีกหนึ่งก้าว</span></div><div class="stat"><span class="muted">คะแนนเฉลี่ย</span><div class="value">${average}<small>%</small></div><span class="muted">${history.length ? 'จากแบบฝึกหัดของคุณ' : 'เริ่มฝึกเพื่อดูความก้าวหน้า'}</span></div></div><section class="bottom-note"><img src="./assets/exam.svg" alt="" width="130" height="90"><div><h3>ซ้อมสอบประโยค 1–2</h3><p>วัดพื้นฐาน เขียนตอบ ฝึกแปล และข้อสอบจริงคัดข้อความย้อนหลังสิบปี</p></div>${button('เข้าห้องซ้อมสอบ →', 'nav:exams')}</section><section class="bottom-note"><div class="symbol">⚡</div><div><h3>ฝึกไวยากรณ์ผ่านเกม</h3><p>เรียงคำ จับคู่ เติมรูปศัพท์ · มี XP และอันดับประจำสัปดาห์</p></div>${button('ไปสนามฝึก →', 'nav:games')}</section><div class="section-head"><h2>ค่อย ๆ เรียนรู้ ทีละบท</h2><span class="muted">พื้นฐานที่มั่นคง เริ่มจากตรงนี้</span></div>${cards()}<section class="bottom-note"><div class="symbol" aria-hidden="true">✦</div><div><h3>มีคำถามระหว่างเรียนไหม?</h3><p>เตรียมบริบทการเรียน แล้วนำไปคุยกับ ChatGPT ของคุณ</p></div>${button('พบติวเตอร์ของคุณ →', 'nav:tutor', 'secondary')}</section>`);
+  shell(`<div class="heading"><div><div class="eyebrow">YOUR LEARNING SPACE</div><h1>สวัสดี ${esc(user.name)} <span aria-hidden="true">☀</span></h1><p class="muted">ฝึกบาลีอักษรไทย เพื่อก้าวสู่สนามหลวงทีละขั้น</p></div><span class="badge">ประโยค 1–2 · 3–4 มี.ค. 2570</span></div>${daysToKathina() > 0 ? `<section class="bottom-note chant-home"><img src="./assets/kathina.svg" alt="" width="140" height="90"><div><span class="badge">เร่งด่วน · ๑ พ.ย. ๒๕๖๙</span><h2>ซ้อมสวดกฐิน · อีก ${daysToKathina()} วัน</h2><p>กาเล อนุโมทนากฐิน · บทองค์ที่ ๓ · ญัตติทุติยกรรมวาจา</p></div>${button('ฝึกกาเล →', `practice-chant:${FEATURED_CHANT}`)}${button('เลือกบทสวด', 'nav:chants', 'secondary')}</section>` : ''}${studyPlan.teaser()}${daily.teaser()}${akkharaTeaser()}<section class="hero"><div><div class="eyebrow">บทเรียนที่แนะนำสำหรับคุณ</div><h2>${recommended.title}</h2><p>${recommendation.reason}</p><p><span class="badge">${recommended.minutes} นาที · ${recommended.level}</span></p>${button('เริ่มเรียนต่อ →', `lesson:${recommended.id}`, 'light')}</div><div class="hero-art"><img src="${art.guide}" alt="น้องช้างใบลานถือหนังสือ" width="180" height="180"></div></section><div class="stats"><div class="stat"><span class="muted">บทเรียนที่เรียนแล้ว</span><div class="value">${mastered}<small>/ ${lessons.length} บท</small></div><span class="muted">จากผลฝึกและการแจ้งว่าเรียนแล้ว</span></div><div class="stat"><span class="muted">ฝึกฝนแล้ว</span><div class="value">${history.length}<small>ครั้ง</small></div><span class="muted">ทุกครั้งคืออีกหนึ่งก้าว</span></div><div class="stat"><span class="muted">คะแนนเฉลี่ย</span><div class="value">${average}<small>%</small></div><span class="muted">${history.length ? 'จากแบบฝึกหัดของคุณ' : 'เริ่มฝึกเพื่อดูความก้าวหน้า'}</span></div></div><section class="bottom-note"><img src="./assets/exam.svg" alt="" width="130" height="90"><div><h3>ซ้อมสอบประโยค 1–2</h3><p>วัดพื้นฐาน เขียนตอบ ฝึกแปล และข้อสอบจริงคัดข้อความย้อนหลังสิบปี</p></div>${button('เข้าห้องซ้อมสอบ →', 'nav:exams')}</section><section class="bottom-note"><div class="symbol">⚡</div><div><h3>ฝึกไวยากรณ์ผ่านเกม</h3><p>เรียงคำ จับคู่ เติมรูปศัพท์ · มี XP และอันดับประจำสัปดาห์</p></div>${button('ไปสนามฝึก →', 'nav:games')}</section><div class="section-head"><h2>ค่อย ๆ เรียนรู้ ทีละบท</h2><span class="muted">พื้นฐานที่มั่นคง เริ่มจากตรงนี้</span></div>${cards()}<section class="bottom-note"><div class="symbol" aria-hidden="true">✦</div><div><h3>มีคำถามระหว่างเรียนไหม?</h3><p>เตรียมบริบทการเรียน แล้วนำไปคุยกับ ChatGPT ของคุณ</p></div>${button('พบติวเตอร์ของคุณ →', 'nav:tutor', 'secondary')}</section>`);
 }
 function render() {
   if (!dashboard) return renderPublicChants(requestedChant(location.search, sessionStorage.getItem(CHANT_TARGET_KEY)));
+  if (view === 'plan') { sessionStorage.removeItem('pali-open-plan'); return studyPlan.render(); }
   if (view === 'daily') { sessionStorage.removeItem('pali-open-daily'); return daily.render(); }
   if (view === 'akkhara') { sessionStorage.removeItem('pali-open-akkhara'); return shell(akkharaHub(dashboard.recommendation.stats)); }
   if (view === 'chants') {
@@ -351,6 +355,10 @@ app.addEventListener('click', async event => {
   if (!target || target.disabled) return;
   const action = target.dataset.action;
   try {
+    if (action === 'plan-open') { sessionStorage.setItem('pali-open-plan', '1'); if (dashboard) { view = 'plan'; render(); } else renderAuth(); return; }
+    if (action.startsWith('plan-exam:')) { studyPlan.leave(); view = 'exams'; await exams.action('exam-' + action.slice('plan-exam:'.length)); return; }
+    if (view === 'plan' && !action.startsWith('plan-')) studyPlan.leave();
+    if (action.startsWith('plan-')) { await studyPlan.action(action); return; }
     if (action === 'public-chants') { renderPublicChants(); window.scrollTo(0, 0); return; }
     if (action.startsWith('preview-chant:')) { renderPublicChants(action.split(':')[1]); window.scrollTo(0, 0); return; }
     if (action.startsWith('practice-chant:')) {
@@ -405,7 +413,7 @@ app.addEventListener('click', async event => {
       return;
     }
     if (action.endsWith('-tab')) { authTab = action === 'login-tab' ? 'login' : 'register'; return renderAuth(); }
-    if (action === 'demo') { demo = true; view = 'home'; await loadDashboard(); return render(); }
+    if (action === 'demo') { demo = true; view = entryView(); await loadDashboard(); return render(); }
     if (action === 'logout') {
       exams.leave();
       chants.leave();
@@ -479,6 +487,9 @@ app.addEventListener('submit', async event => {
   } catch (error) { errorEl.textContent = error.message; } finally { if (submit.isConnected) submit.disabled = false; }
 });
 app.addEventListener('change', async event => {
+  if (event.target.id.startsWith('plan-') || event.target.dataset.planCheck) {
+    try { await studyPlan.change(event); } catch (error) { toast(error.message); }
+  }
   if (event.target.id === 'daily-time') {
     try { daily.change(event); } catch (error) { toast(error.message); }
   }
@@ -489,8 +500,8 @@ app.addEventListener('change', async event => {
     try { if (await requireChantLogin()) await chants.change(event); } catch (error) { toast(error.message); }
   }
 });
-app.addEventListener('input', event => { try { exams.input(event); } catch (error) { toast(error.message); } });
-window.addEventListener('pagehide', () => { try { exams.leave(); } catch {} });
+app.addEventListener('input', event => { try { studyPlan.input(event); exams.input(event); } catch (error) { toast(error.message); } });
+window.addEventListener('pagehide', () => { try { studyPlan.leave(); exams.leave(); } catch {} });
 async function initialize() {
   try {
     const params = new URLSearchParams(location.search);
