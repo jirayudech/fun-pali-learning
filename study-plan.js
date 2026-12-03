@@ -1,3 +1,4 @@
+import { caseWritingUnits } from './case-writing.js?v=20261203-case-writing1';
 import { bangkokDay } from './game-engine.js?v=20261031-pdf1';
 export const EXAM_DAY = '2027-03-03';
 export const LAST_STUDY_DAY = '2027-03-02';
@@ -16,7 +17,7 @@ export const phases = [
 ];
 // Original short recall exercises, based on examples already taught in this course.
 // Answers are learning guides, not official marking schemes.
-export const recallUnits = [
+const coreRecallUnits = [
  {id:'roles',title:'วิภัติ 1: ใครทำ ทำอะไร ใช้อะไร',lesson:'cases',intro:'เริ่มจากหน้าที่สามอย่างในประโยค แล้วค่อยเรียกชื่อวิภัติ อย่าใช้รูปลงท้ายเพียงอย่างเดียวตัดสินทุกคำ',prompt:'เขียนรูปของ purisa ที่ใช้เป็นปฐมา ทุติยา และตติยา เอกวจนะ พร้อมบอกความหมายหรือหน้าที่ของแต่ละรูป',model:'ปุริโส (puriso): ปฐมา เอกวจนะ ใช้เป็นประธานในตัวอย่าง\nปุริสํ (purisaṃ): ทุติยา เอกวจนะ ใช้เป็นกรรมในตัวอย่าง\nปุริเสน (purisena): ตติยา เอกวจนะ ด้วย/โดยผู้ชาย ขึ้นกับประโยค',checks:['เขียนรูปทั้งสามเองก่อนดูเฉลย','ระบุวิภัติและวจนะถูก','บอกหน้าที่พร้อมบริบทได้']},
  {id:'recipient',title:'วิภัติ 2: แก่ใคร หรือของใคร',lesson:'genitive',intro:'รูปที่เห็นอาจตรงกัน แต่ความสัมพันธ์ในประโยคต่างกัน ฝึกอธิบายหน้าที่ก่อนจำเป็นคำแปลตายตัว',prompt:'อธิบายความต่างระหว่างจตุตถีกับฉัฏฐี และเหตุใดจึงต้องอ่านบริบทเมื่อพบรูปลงท้าย -ssa',model:'จตุตถีใช้แสดงผู้รับหรือผู้ที่การกระทำมุ่งให้ เช่น แก่… ส่วนฉัฏฐีใช้แสดงความเกี่ยวข้อง เช่น ของ… รูป -ssa ในแบบนามที่เรียนใช้ได้ทั้งจตุตถีและฉัฏฐีเอกวจนะ จึงต้องดูข้อความที่สัมพันธ์กัน ไม่ฟันธงจากรูปอย่างเดียว',checks:['แยกผู้รับกับความเป็นเจ้าของได้','รู้ว่ารูปตรงกันได้','อธิบายว่าต้องใช้บริบทอย่างไร']},
  {id:'neuter-recall',title:'วิภัติ 3: รูปเหมือน แต่หน้าที่ต่าง',lesson:'neuter',intro:'ผลํ (phalaṃ) เป็นแบบฝึกให้ฝึกอ่านทั้งประโยค ไม่เดาว่าลงท้าย อํ แล้วต้องเป็นกรรมเสมอ',prompt:'ใน ผลํ ปตติ (phalaṃ patati) และ ปุริโส ผลํ ขาทติ (puriso phalaṃ khādati) ผลํ เป็นหน้าที่ใด เพราะอะไร',model:'ผลํ ปตติ: ผลไม้ตก ผลํเป็นประธาน\nปุริโส ผลํ ขาทติ: ผู้ชายกินผลไม้ ผลํเป็นกรรม\nนามอการันต์นปุงสกลิงค์มีรูปปฐมาและทุติยาเอกวจนะเหมือนกัน ต้องดูความสัมพันธ์กับกริยา',checks:['ประโยคแรกระบุประธาน','ประโยคหลังระบุกรรม','อธิบายรูปปฐมา/ทุติยาตรงกันได้']},
@@ -26,6 +27,7 @@ export const recallUnits = [
  {id:'translate',title:'แปล: ทำก่อน แล้วทำอะไรต่อ',lesson:'sequence-practice',intro:'แยกกริยาหลัก เหตุการณ์ก่อนหน้า และผู้ทำ ก่อนเรียบเรียงคำแปล',prompt:'แปล ทารโก วิหารํ คนฺตฺวา นิสีทติ (dārako vihāraṃ gantvā nisīdati) แล้วระบุกริยาหลัก คำบอกการกระทำก่อนหน้า และผู้ทำ',model:'เด็กไปวิหารแล้วนั่งลง\nนิสีทติ: กริยาหลัก นั่งลง\nคนฺตฺวา: ไปแล้ว บอกการกระทำก่อนนั่ง\nทารโก: เด็ก ผู้ทำทั้งการไปและการนั่งในตัวอย่างนี้ อย่าเพิ่มคนใหม่ในคำแปล',checks:['คำแปลครบทั้งไปและนั่ง','ลำดับเหตุการณ์ถูก','ผู้ทำเป็นคนเดียวกัน','ระบุกริยาหลักได้']},
  {id:'compound',title:'สมาส: คืนความสัมพันธ์ก่อนตั้งชื่อ',lesson:'compound-analysis',intro:'ลองคลี่คำที่ย่อไว้ให้เห็นว่าคำใดเป็นคำหลักและคำใดสัมพันธ์กับคำหลัก แล้วค่อยบอกชนิดสมาส',prompt:'คลี่ พุทฺธสาวโก (buddhasāvako) บอกคำหลัก ความหมาย และชนิดสมาสของตัวอย่างนี้',model:'พุทฺธสฺส สาวโก (buddhassa sāvako): สาวกของพระพุทธเจ้า\nคำหลักคือสาวก มีความสัมพันธ์แบบฉัฏฐี ตัวอย่างฉัฏฐีตัปปุริสสมาส',checks:['คลี่ความสัมพันธ์ได้','คำหลักถูก','คำแปลถูก','ชื่อสมาสในตัวอย่างถูก']}
 ];
+export const recallUnits = [...coreRecallUnits, ...caseWritingUnits];
 export function validatePlan(raw = {}) {
  const settings = raw.settings || {};
  const time = value => /^([01]\d|2[0-3]):[0-5]\d$/.test(value) ? value : null;
@@ -46,6 +48,12 @@ export function nextRecall(records,day=bangkokDay(),weakLesson=null) {
  const due=recallUnits.filter(u=>{const d=reviewDue(u.id,records);return d&&d<=day;});
  return due.find(u=>u.lesson===weakLesson)||due[0]||recallUnits.find(u=>u.lesson===weakLesson&&!records.some(r=>r.unit===u.id))||recallUnits.find(u=>!records.some(r=>r.unit===u.id))||[...recallUnits].sort((a,b)=>reviewDue(a.id,records).localeCompare(reviewDue(b.id,records)))[0];
 }
+export function nextCaseWriting(records, day=bangkokDay()) {
+ const latest = u => records.filter(r=>r.unit===u.id).sort((a,b)=>b.day.localeCompare(a.day))[0];
+ const due = caseWritingUnits.filter(u=>{const d=reviewDue(u.id,records);return d&&d<=day;});
+ return due.find(u=>latest(u)?.result==='again') || due[0] ||
+   caseWritingUnits.find(u=>!latest(u)) || null;
+}
 export function focusFor(history = []) {
  const ids=['verb-parts','passive','place-origin','verb-person-drill','cases'];
  const latest = new Map();
@@ -60,7 +68,7 @@ export function planDay(day, settings) {
  const phaseIndex=phases.indexOf(phase);
  const base=light?10:weekday===6?Math.max(60,settings.minutes):weekday===0?Math.min(30,settings.minutes):settings.minutes;
  const lesson=phase.lessons[Math.floor(dayNumber(day)-dayNumber(phase.from))%phase.lessons.length];
- const recall=recallUnits[Math.floor(dayNumber(day)-dayNumber(PLAN_START))%recallUnits.length].id;
+ const recall=coreRecallUnits[Math.floor(dayNumber(day)-dayNumber(PLAN_START))%coreRecallUnits.length].id;
  return {day,phase,light,recall,sourceYear:2560+(Math.floor(dayNumber(day)-dayNumber(PLAN_START))%10),minutes:base,morningMinutes:Math.ceil(base*2/3),eveningMinutes:Math.floor(base/3),
  lesson,
  grammar:light?'ทวนข้อผิดเดิมสั้น ๆ หรือพักตามกิจวัตร':weekday===6?'ซ้อมเขียนไวยากรณ์และตรวจข้อผิด':phaseIndex>=4?'เขียนตอบจากข้อสอบเก่าและซ่อมจุดผิด':'เขียนวิภัติจากความจำ แล้วทวนหนึ่งหมวด',
