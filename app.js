@@ -8,12 +8,12 @@ import { grammarLessons } from './grammar.js?v=20261031-pdf1';
 import { createPractice, submitPractice, advancePractice, bangkokDay } from './game-engine.js?v=20261031-pdf1';
 import { gameLobby, gameQuestion, gameResult, leaderboardView } from './game-ui.js?v=20261031-pdf1';
 import { OAUTH_KEY, startGoogleOAuth, consumeGoogleVerifier, oauthErrorMessage } from './oauth.js?v=20261031-pdf1';
-import { createChantController } from './chant-ui.js?v=20261031-pdf1';
+import { createChantController } from './chant-ui.js?v=20261203-paritta1';
 import { daysToKathina } from './chant-engine.js?v=20261031-pdf1';
 import { createExamController } from './exam-ui.js?v=20261031-pdf1';
 import { createDailyController } from './daily-ui.js?v=20261031-pdf1';
 import { akkharaHub, akkharaTeaser, akkharaLessonExtras } from './akkhara-ui.js?v=20261031-pdf1';
-import { chantPublicContent, publicChant, requestedChant, chantShareUrl, CHANT_TARGET_KEY, FEATURED_CHANT } from './chant-public.js?v=20261031-pdf1';
+import { chantPublicContent, publicChant, requestedChant, chantShareUrl, CHANT_TARGET_KEY, FEATURED_CHANT } from './chant-public.js?v=20261203-paritta1';
 
 const app = document.querySelector('#app');
 const configured = /^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/.test(config.supabaseUrl) && Boolean(config.supabasePublishableKey);
