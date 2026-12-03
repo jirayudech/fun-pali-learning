@@ -1,3 +1,4 @@
+import { lookupParittaGloss } from './paritta-glosses.js?v=20261203-paritta2';
 // Learning glosses written for this app, not a certified ritual translation.
 // Keep inflected forms and compound/sandhi tokens intact; do not guess missing meanings.
 import { kaleGlosses } from './kale-glosses.js?v=20261031-pdf1';
@@ -87,6 +88,7 @@ export function chantWordKey(text) {
 export function lookupChantWord(word, { overrides = {}, name, oblique, kathina = false, packId } = {}) {
   const key = chantWordKey(word);
   if (Object.hasOwn(overrides, key)) return { ...overrides[key], origin: 'คำแปลส่วนตัวของวรรคนี้' };
+  if (packId?.startsWith('paritta-')) return lookupParittaGloss(key, packId) || null;
   if (packId === 'kale-anumodana' && Object.hasOwn(kaleLexicon, key)) return { ...kaleLexicon[key], origin: 'คำแปลพื้นฐานของบทกาเล · ตรวจตามวรรค' };
   if (kathina && (key === name || key === oblique)) return { meaning: key === name ? 'ชื่อพระผู้รับกฐิน ในรูปประธาน' : 'รูปชื่อพระผู้รับกฐินที่สัมพันธ์กับ อายสฺมโต', grammar: 'รูปชื่อเฉพาะที่ผู้เรียนตั้ง ให้พระผู้กำกับยืนยันการสะกดและการแจก', origin: 'ชื่อพระที่ตั้งไว้' };
   if (Object.hasOwn(chantLexicon, key)) return { ...chantLexicon[key], origin: 'คำแปลพื้นฐานเพื่อเรียน · ตรวจตามบริบท' };

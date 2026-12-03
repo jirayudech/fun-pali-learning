@@ -1,12 +1,12 @@
 import { chantRoman } from './chant-engine.js?v=20261031-pdf1';
-import { chantWordKey } from './chant-lexicon.js?v=20261031-pdf1';
+import { chantWordKey } from './chant-lexicon.js?v=20261203-paritta2';
 import { lookupChantAnalysis } from './chant-analysis.js?v=20261031-pdf1';
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
-export function chantWordMarkup(text, lineIndex) {
+export function chantWordMarkup(text, lineIndex, action = 'chant-word') {
   const html = String(text).split(/(\s+)/).map(token => {
     const word = chantWordKey(token);
     if (!word || /\s/.test(token)) return esc(token);
-    return `<button type="button" class="chant-word" data-action="chant-word:${lineIndex}.${encodeURIComponent(word)}" data-chant-word="${esc(word)}" data-chant-line="${lineIndex}" aria-label="${esc(word)} — ดูคำแปลและแยกศัพท์">${esc(token)}</button>`;
+    return `<button type="button" class="chant-word" data-action="${action}:${lineIndex}.${encodeURIComponent(word)}" data-chant-word="${esc(word)}" data-chant-line="${lineIndex}" aria-label="${esc(word)} — ดูคำแปลและแยกศัพท์">${esc(token)}</button>`;
   }).join('');
   return `<span class="chant-pali chant-word-line">${html}</span><span class="chant-roman">${esc(chantRoman(text))}</span>`;
 }
@@ -40,7 +40,7 @@ export function createChantTooltip(entryFor) {
     active?.removeAttribute('aria-describedby'); active = word;
     const token = word.dataset.chantWord, entry = entryFor(token, Number(word.dataset.chantLine));
     const analysis = lookupChantAnalysis(token);
-    tooltip.innerHTML = `<b>${esc(token)}</b><small>${esc(chantRoman(token))}</small><p>${esc(entry?.meaning || 'ยังไม่มีคำแปลของคำนี้ แตะเพื่อเพิ่มคำแปลส่วนตัวได้')}</p><small class="chant-analysis-preview">${analysis?`${esc(analysis.formula)} · ${esc(analysis.brief)}`:'ยังไม่มีบทวิเคราะห์ที่ตรวจแล้วสำหรับรูปนี้'}</small><small>${esc(entry?.origin || 'จะไม่เดาคำแปลให้')}${entry ? ' · แตะดูขั้นแปลงรูปหรือบันทึกคำแปลเฉพาะวรรค' : ''}</small>`;
+    tooltip.innerHTML = `<b>${esc(token)}</b><small>${esc(chantRoman(token))}</small><p>${esc(entry?.meaning || 'ยังไม่มีคำแปลของคำนี้ แตะเพื่อเพิ่มคำแปลส่วนตัวได้')}</p><small class="chant-analysis-preview">${entry?.origin?.includes('พระปริตร')?esc(entry.grammar):analysis?`${esc(analysis.formula)} · ${esc(analysis.brief)}`:esc(entry?.grammar || 'ยังไม่มีบทวิเคราะห์ที่ตรวจแล้วสำหรับรูปนี้')}</small><small>${esc(entry?.origin || 'จะไม่เดาคำแปลให้')}${entry ? ' · แตะดูขั้นแปลงรูปหรือบันทึกคำแปลเฉพาะวรรค' : ''}</small>`;
     tooltip.hidden = false; active.setAttribute('aria-describedby', tooltip.id);
     position();
   }

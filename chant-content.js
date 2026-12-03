@@ -1,3 +1,4 @@
+import { parittaPacks } from './paritta-content.js?v=20261203-paritta2';
 import { KALE_PACK } from './kale-content.js?v=20261031-pdf1';
 
 // Transcribed from the two photographs supplied by the learner on 14 October 2026.
@@ -35,6 +36,7 @@ export const chantPacks = [
   { id: 'third-monk', hasRecipient: true, collection: 'kathina', title: 'อปโลกน์กฐิน · องค์ที่ ๓', intro: 'เสนอคุณสมบัติผู้รับผ้ากฐิน แล้วถามความเห็นสงฆ์', source: 'ภาพหนังสือหน้า ๓๗ ที่คุณส่ง · หัวข้อ องค์ที่ ๓', complete: true, rows: third, note: 'ข้อความถอดจากภาพและเติมพินทุเพื่ออ่านบาลี วงเล็บ อาจริโย (วา อุปชฺฌาโย วา) และชื่อพระต้องตรวจว่าจะใช้ส่วนใด คำตอบของสงฆ์ในภาพคือ “รุจฺจติ ภนฺเต” ไม่ใช่วรรคขององค์ที่ ๓' },
   { id: 'kathina-motion', hasRecipient: true, collection: 'kathina', title: 'ญัตติทุติยกรรมวาจา', intro: 'ญัตติ คำประกาศ และส่วนลงท้าย · แบ่ง ๑๖ วรรคฝึก', source: 'ภาพหนังสือ + ภาพส่วนท้ายจากคลิป YouTube eu12ktzvpfQ ที่คุณส่ง', complete: true, rows: motion, note: 'ต่อส่วนท้ายถึง “เอวเมตํ ธารยามิ” จากภาพในคลิป ซึ่งใช้ชื่อพระต่างจากหนังสือ ในชุดฝึกปรับชื่อทั้งบทตามที่คุณแจ้ง และเติมพินทุเพื่ออ่านบาลี ยังต้องให้พระผู้กำกับตรวจข้อความ จุดหยุด ทำนอง และการแบ่งหน้าที่ก่อนใช้วันงาน' },
   KALE_PACK,
+  ...parittaPacks,
 ];
 export const KATHINA_RECIPIENT = { name: 'กิตฺตินนฺโท', oblique: 'กิตฺตินนฺทสฺส' };
 export const KATHINA_VIDEO = 'https://www.youtube.com/watch?v=eu12ktzvpfQ';

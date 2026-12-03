@@ -1,11 +1,11 @@
 import { collectionPacks, collectionForPack } from './chant-collections.js?v=20261203-paritta1';
-import { chantPacks, materializePack, KATHINA_RECIPIENT, KATHINA_VIDEO } from './chant-content.js?v=20261031-pdf1';
+import { chantPacks, materializePack, KATHINA_RECIPIENT, KATHINA_VIDEO } from './chant-content.js?v=20261203-paritta2';
 import { chantRoman, chantTokens, compareChant, orderCorrect, parseChantLines, shuffledIndices, recordRecall, daysToKathina } from './chant-engine.js?v=20261031-pdf1';
 import { readAudio, storeAudio } from './chant-audio.js?v=20261031-pdf1';
-import { lookupChantWord, chantWordKey, validateWordGlosses, makeChantWordQuiz } from './chant-lexicon.js?v=20261031-pdf1';
-import { chantSourceLinks, kathinaPdfPanel } from './chant-public.js?v=20261203-paritta1';
+import { lookupChantWord, chantWordKey, validateWordGlosses, makeChantWordQuiz } from './chant-lexicon.js?v=20261203-paritta2';
+import { chantSourceLinks, kathinaPdfPanel } from './chant-public.js?v=20261203-paritta2';
 import { chantCollections, validateChantLibrary } from './chant-library.js?v=20261031-pdf1';
-import { chantWordMarkup, createChantTooltip, chantWordAnalysisMarkup } from './chant-word-ui.js?v=20261031-pdf1';
+import { chantWordMarkup, createChantTooltip, chantWordAnalysisMarkup } from './chant-word-ui.js?v=20261203-paritta2';
 
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const button = (text, action, secondary = false, disabled = false) => `<button type="button" class="button ${secondary ? 'secondary' : ''}" data-action="chant-${action}" ${disabled ? 'disabled' : ''}>${text}</button>`;
@@ -90,7 +90,7 @@ export function createChantController({ storageKey, show, notify, onPackChange =
   function wordPanel(index) {
     if (!selectedWord || selectedWord.index !== index) return '';
     const {word} = selectedWord, entry = wordEntry(word, index);
-    return `<aside class="chant-word-detail" aria-label="คำแปลรายคำ"><div class="section-head"><h3>${esc(word)} <small>${esc(chantRoman(word))}</small></h3>${button('ปิดคำแปล','word-close',true)}</div><p class="word-meaning">${esc(entry?.meaning || 'ยังไม่มีคำแปลสำหรับคำนี้')}</p><p>${esc(entry?.grammar || 'เพิ่มความหมายและข้อสังเกตจากหนังสือหรือผู้สอนได้ด้านล่าง')}</p><small>${esc(entry?.origin || 'คำที่ยังไม่มีข้อมูลจะไม่เดาคำแปลให้อัตโนมัติ')}</small>${chantWordAnalysisMarkup(word)}<details><summary>เพิ่ม / แก้คำแปลเฉพาะวรรคนี้</summary><form id="chant-word-form"><label for="chant-word-meaning">คำแปลที่ใช้ในวรรคนี้</label><input id="chant-word-meaning" name="meaning" required maxlength="500" value="${esc(entry?.meaning || '')}"><label for="chant-word-grammar">รูปศัพท์ / ข้อสังเกต / ที่มา</label><textarea id="chant-word-grammar" name="grammar" rows="3" maxlength="1000">${esc(entry?.grammar || '')}</textarea><p class="muted">บันทึกเฉพาะคำนี้ในวรรคนี้ของบัญชีคุณ ไม่เปลี่ยนคำแปลวรรคอื่นหรือผลท่องเดิม</p><p class="error" role="alert"></p><button type="submit" class="button">บันทึกคำแปลของฉัน</button></form></details></aside>`;
+    return `<aside class="chant-word-detail" aria-label="คำแปลรายคำ"><div class="section-head"><h3>${esc(word)} <small>${esc(chantRoman(word))}</small></h3>${button('ปิดคำแปล','word-close',true)}</div><p class="word-meaning">${esc(entry?.meaning || 'ยังไม่มีคำแปลสำหรับคำนี้')}</p><p>${esc(entry?.grammar || 'เพิ่มความหมายและข้อสังเกตจากหนังสือหรือผู้สอนได้ด้านล่าง')}</p><small>${esc(entry?.origin || 'คำที่ยังไม่มีข้อมูลจะไม่เดาคำแปลให้อัตโนมัติ')}</small>${packId.startsWith('paritta-')?'':chantWordAnalysisMarkup(word)}<details><summary>เพิ่ม / แก้คำแปลเฉพาะวรรคนี้</summary><form id="chant-word-form"><label for="chant-word-meaning">คำแปลที่ใช้ในวรรคนี้</label><input id="chant-word-meaning" name="meaning" required maxlength="500" value="${esc(entry?.meaning || '')}"><label for="chant-word-grammar">รูปศัพท์ / ข้อสังเกต / ที่มา</label><textarea id="chant-word-grammar" name="grammar" rows="3" maxlength="1000">${esc(entry?.grammar || '')}</textarea><p class="muted">บันทึกเฉพาะคำนี้ในวรรคนี้ของบัญชีคุณ ไม่เปลี่ยนคำแปลวรรคอื่นหรือผลท่องเดิม</p><p class="error" role="alert"></p><button type="submit" class="button">บันทึกคำแปลของฉัน</button></form></details></aside>`;
   }
   function script(text, index = lineIndex) {
     if (index === null) return `<span class="chant-pali">${esc(text)}</span><span class="chant-roman">${esc(chantRoman(text))}</span>`;

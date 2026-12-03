@@ -8,7 +8,7 @@ import { chantPublicContent } from '../chant-public.js';
 test('collection order shares canonical packs without duplicating or mutating them', () => {
   const shared = { id: 'shared', collections: ['seven', 'twelve'], collectionOrder: { seven: 2, twelve: 1 } };
   const other = { id: 'other', collection: 'seven', collectionOrder: { seven: 1 } };
-  const packs = [shared, other, ...chantPacks];
+  const packs = [shared, other, ...chantPacks.filter(p => p.collection === 'kathina')];
   assert.deepEqual(collectionPacks(packs, 'seven').map(p => p.id), ['other', 'shared']);
   assert.strictEqual(collectionPacks(packs, 'seven')[1], collectionPacks(packs, 'twelve')[0]);
   assert.strictEqual(packs[0], shared);

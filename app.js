@@ -1,3 +1,5 @@
+import { createChantTooltip } from './chant-word-ui.js?v=20261203-paritta2';
+import { lookupChantWord } from './chant-lexicon.js?v=20261203-paritta2';
 import { createStudyPlanController } from './study-plan-ui.js?v=20261203-pali-hub1';
 import { config } from './config.js?v=20261031-pdf1';
 import { lessons, recommend } from './lessons.js?v=20261031-pdf1';
@@ -8,12 +10,12 @@ import { grammarLessons } from './grammar.js?v=20261031-pdf1';
 import { createPractice, submitPractice, advancePractice, bangkokDay } from './game-engine.js?v=20261031-pdf1';
 import { gameLobby, gameQuestion, gameResult, leaderboardView } from './game-ui.js?v=20261031-pdf1';
 import { OAUTH_KEY, startGoogleOAuth, consumeGoogleVerifier, oauthErrorMessage } from './oauth.js?v=20261031-pdf1';
-import { createChantController } from './chant-ui.js?v=20261203-paritta1';
+import { createChantController } from './chant-ui.js?v=20261203-paritta2';
 import { daysToKathina } from './chant-engine.js?v=20261031-pdf1';
 import { createExamController } from './exam-ui.js?v=20261031-pdf1';
 import { createDailyController } from './daily-ui.js?v=20261031-pdf1';
 import { akkharaHub, akkharaTeaser, akkharaLessonExtras } from './akkhara-ui.js?v=20261031-pdf1';
-import { chantPublicContent, publicChant, requestedChant, chantShareUrl, CHANT_TARGET_KEY, FEATURED_CHANT } from './chant-public.js?v=20261203-paritta1';
+import { chantPublicContent, publicChantWord, publicChant, requestedChant, chantShareUrl, CHANT_TARGET_KEY, FEATURED_CHANT } from './chant-public.js?v=20261203-paritta2';
 
 const app = document.querySelector('#app');
 const configured = /^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/.test(config.supabaseUrl) && Boolean(config.supabasePublishableKey);
@@ -22,6 +24,7 @@ const DEMO_KEY = 'pali-demo-history-v1';
 let session = null, demo = false, dashboard = null, view = 'home', authTab = 'login', quiz = null;
 let refreshPromise = null;
 let publicPackId = null;
+const publicChantTooltip = createChantTooltip(word => lookupChantWord(word,{packId:publicPackId}));
 let game = null, gameProgress = null, board = null, gameBusy = false;
 const DEMO_GAME_KEY = 'pali-demo-games-v1';
 const BASELINE_LESSONS = ['sounds','words','sentences','noun-roles','cases','number','verbs','pronouns','grammar-review'];
@@ -80,7 +83,7 @@ function clearChantUrl() {
   history.replaceState(null, '', url);
 }
 function renderPublicChants(id = null) {
-  chants.leave(); publicPackId = publicChant(id)?.id || null; view = 'chant-preview';
+  chants.leave(); publicChantTooltip.hide(); publicPackId = publicChant(id)?.id || null; view = 'chant-preview';
   if (publicPackId) syncChantUrl(publicPackId); else clearChantUrl();
   app.innerHTML = `<div class="public-layout">${publicHeader()}<main>${chantPublicContent(publicPackId, Boolean(session && !demo))}</main><footer class="footer">บาลีทีละนิด · ฝึกท่องฟรี ทีละวรรค ทีละวัน</footer></div>`;
 }
@@ -361,7 +364,20 @@ app.addEventListener('click', async event => {
     if (action.startsWith('plan-')) { await studyPlan.action(action); return; }
     if (action === 'public-chants') { renderPublicChants(); window.scrollTo(0, 0); return; }
     if (action.startsWith('preview-chant:')) { renderPublicChants(action.split(':')[1]); window.scrollTo(0, 0); return; }
+    if (action.startsWith('public-chant-word:') && view === 'chant-preview') {
+      const index = Number(target.dataset.chantLine);
+      const panel = document.getElementById('public-chant-word-' + index);
+      if (!panel) return;
+      const word = target.dataset.chantWord;
+      const hide = !panel.hidden && panel.dataset.word === word;
+      publicChantTooltip.hide();
+      panel.innerHTML = hide ? '' : publicChantWord(publicPackId,index,word);
+      panel.dataset.word = word;
+      panel.hidden = !panel.innerHTML;
+      return;
+    }
     if (action.startsWith('practice-chant:')) {
+      publicChantTooltip.hide();
       const id = action.split(':')[1]; if (!publicChant(id)) return;
       if (!await requireChantLogin(id)) return;
       view = 'chants'; render(); window.scrollTo(0, 0); return;
@@ -553,10 +569,10 @@ async function initialize() {
 }
 initialize();
 for (const type of ['pointerover', 'pointerout', 'focusin', 'focusout', 'keydown']) {
-  document.addEventListener(type, event => { if (view === 'chants') chants.wordEvent(event); });
+  document.addEventListener(type, event => { if (view === 'chants') chants.wordEvent(event); else if (view === 'chant-preview') publicChantTooltip.handle(event); });
 }
-window.addEventListener('scroll', event => { if (view === 'chants') chants.wordEvent(event); }, true);
-window.addEventListener('resize', event => { if (view === 'chants') chants.wordEvent(event); });
+window.addEventListener('scroll', event => { if (view === 'chants') chants.wordEvent(event); else if (view === 'chant-preview') publicChantTooltip.handle(event); }, true);
+window.addEventListener('resize', event => { if (view === 'chants') chants.wordEvent(event); else if (view === 'chant-preview') publicChantTooltip.handle(event); });
 
 let visibleDay = bangkokDay();
 document.addEventListener('visibilitychange', () => {
