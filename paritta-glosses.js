@@ -1,3 +1,4 @@
+import { extraParittaGloss } from './paritta-extra-glosses.js?v=20261203-paritta3';
 // Original study glosses, scoped to the selected paritta passages. A sandhi is not itself a compound.
 const rows = `
 อรหํ|พระอรหันต์|อรหนฺต รูปปฐมา เอกวจนะ ปุงลิงค์ ขยาย ภควา
@@ -234,7 +235,12 @@ const focus = new Map(focusRows.map(line => {
 }));
 const full = new Set(['homage','devas','namo','refuge','mangala','angulimala','abhaya'].map(id=>'paritta-'+id));
 const neutral = new Set(['หนฺท','มยํ','ภณาม','เส','จ']);
-export function lookupParittaGloss(word, packId) {
-  const entry=focus.get(packId+':'+word) || ((full.has(packId)||neutral.has(word))&&glosses.get(word));
+export function lookupParittaGloss(word, packId, lineIndex) {
+  const alias = packId==='paritta-atanatiya-short' ? ['paritta-atanatiya',lineIndex]
+    : packId==='paritta-anguli-bojjhanga' && lineIndex>=1 ? (lineIndex<=2 ? ['paritta-angulimala',lineIndex] : ['paritta-bojjhanga',lineIndex-2])
+    : null;
+  const inherited = alias ? (extraParittaGloss(alias[0],word,alias[1]) || focus.get(alias[0]+':'+word)
+    || (full.has(alias[0])&&glosses.get(word))) : null;
+  const entry=extraParittaGloss(packId,word,lineIndex) || inherited || focus.get(packId+':'+word) || ((full.has(packId)||neutral.has(word))&&glosses.get(word));
   return entry && { ...entry, ...contextual[packId]?.[word] };
 }

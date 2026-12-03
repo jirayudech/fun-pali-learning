@@ -1,4 +1,4 @@
-import { parittaPacks } from './paritta-content.js?v=20261203-paritta2';
+import { parittaPacks } from './paritta-content.js?v=20261203-paritta3';
 import { KALE_PACK } from './kale-content.js?v=20261031-pdf1';
 
 // Transcribed from the two photographs supplied by the learner on 14 October 2026.

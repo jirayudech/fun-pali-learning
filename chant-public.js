@@ -1,7 +1,7 @@
 import { publicCollections, collectionPacks } from './chant-collections.js?v=20261203-paritta1';
-import { chantPacks, materializePack, KATHINA_RECIPIENT } from './chant-content.js?v=20261203-paritta2';
-import { chantWordMarkup } from './chant-word-ui.js?v=20261203-paritta2';
-import { lookupChantWord, chantWordKey } from './chant-lexicon.js?v=20261203-paritta2';
+import { chantPacks, materializePack, KATHINA_RECIPIENT } from './chant-content.js?v=20261203-paritta3';
+import { chantWordMarkup } from './chant-word-ui.js?v=20261203-paritta3';
+import { lookupChantWord, chantWordKey } from './chant-lexicon.js?v=20261203-paritta3';
 import { chantRoman } from './chant-engine.js?v=20261031-pdf1';
 
 export const FEATURED_CHANT = 'kale-anumodana';
@@ -30,7 +30,7 @@ export function publicChantWord(packId, index, word) {
   const pack = publicChant(packId);
   const entry = pack?.id.startsWith('paritta-') && Number.isSafeInteger(index)
     && pack.rows[index] && materializePack(pack)[index].text.split(/\s+/).some(token => chantWordKey(token)===word)
-    ? lookupChantWord(word,{packId}) : null;
+    ? lookupChantWord(word,{packId,lineIndex:index}) : null;
   return entry ? `<p><strong>${esc(word)}</strong> · ${esc(entry.meaning)}</p><p>${esc(entry.grammar)}</p>` : pack?.glossPending && pack.rows[index] && pack.rows[index][0].split(/\s+/).some(token=>chantWordKey(token)===word) ? '<p>คำนี้ยังไม่ได้ตรวจคำแปลและรูปศัพท์</p>' : '';
 }
 function publicLine(l, index, pack) {

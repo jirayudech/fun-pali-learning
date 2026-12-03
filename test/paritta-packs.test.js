@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parittaPacks } from '../paritta-content.js';
 import { collectionPacks } from '../chant-collections.js';
-import { lookupChantWord } from '../chant-lexicon.js';
+import { chantWordKey, lookupChantWord } from '../chant-lexicon.js';
 import { chantPublicContent, publicChantWord } from '../chant-public.js';
 
 test('two paritta sets reuse identical verified passages but retain individual ordering', () => {
@@ -24,5 +24,16 @@ test('same form can have contextual gloss, public tap is constrained to the clic
   assert.match(publicChantWord('paritta-mangala',1,'มงฺคลานิ'), /ทุติยา พหุวจนะ/);
   assert.equal(publicChantWord('paritta-mangala',0,'มงฺคลานิ'),'');
   assert.equal(publicChantWord('paritta-mangala',999,'<script>'),'');
-  assert.match(publicChantWord('paritta-ratana',1,'สมาคตานิ'), /คำนี้ยังไม่ได้ตรวจ/);
+  assert.match(publicChantWord('paritta-ratana',1,'สมาคตานิ'), /ปฐมา พหุวจนะ/);
+});
+
+test('every selectable word in every published paritta has contextual Thai gloss and grammar', () => {
+  for (const p of parittaPacks) for (const [lineIndex,[text]] of p.rows.entries()) {
+    for (const token of text.split(/\s+/)) {
+      const w=chantWordKey(token);
+      if (!w) continue;
+      const gloss=lookupChantWord(w,{packId:p.id,lineIndex});
+      assert.ok(gloss?.meaning && gloss.grammar, p.id+':'+lineIndex+' '+w);
+    }
+  }
 });

@@ -1,11 +1,11 @@
 import { collectionPacks, collectionForPack } from './chant-collections.js?v=20261203-paritta1';
-import { chantPacks, materializePack, KATHINA_RECIPIENT, KATHINA_VIDEO } from './chant-content.js?v=20261203-paritta2';
+import { chantPacks, materializePack, KATHINA_RECIPIENT, KATHINA_VIDEO } from './chant-content.js?v=20261203-paritta3';
 import { chantRoman, chantTokens, compareChant, orderCorrect, parseChantLines, shuffledIndices, recordRecall, daysToKathina } from './chant-engine.js?v=20261031-pdf1';
 import { readAudio, storeAudio } from './chant-audio.js?v=20261031-pdf1';
-import { lookupChantWord, chantWordKey, validateWordGlosses, makeChantWordQuiz } from './chant-lexicon.js?v=20261203-paritta2';
-import { chantSourceLinks, kathinaPdfPanel } from './chant-public.js?v=20261203-paritta2';
+import { lookupChantWord, chantWordKey, validateWordGlosses, makeChantWordQuiz } from './chant-lexicon.js?v=20261203-paritta3';
+import { chantSourceLinks, kathinaPdfPanel } from './chant-public.js?v=20261203-paritta3';
 import { chantCollections, validateChantLibrary } from './chant-library.js?v=20261031-pdf1';
-import { chantWordMarkup, createChantTooltip, chantWordAnalysisMarkup } from './chant-word-ui.js?v=20261203-paritta2';
+import { chantWordMarkup, createChantTooltip, chantWordAnalysisMarkup } from './chant-word-ui.js?v=20261203-paritta3';
 
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const button = (text, action, secondary = false, disabled = false) => `<button type="button" class="button ${secondary ? 'secondary' : ''}" data-action="chant-${action}" ${disabled ? 'disabled' : ''}>${text}</button>`;
@@ -85,7 +85,7 @@ export function createChantController({ storageKey, show, notify, onPackChange =
   function reportedComplete() { return data.reported[packId]?.text === lines().map(l => l.text).join('\n'); }
   function wordEntry(word, index) {
     const l = lines()[index];
-    return lookupChantWord(word, { overrides: l ? data.glossary[packId]?.[lineKey(l)] || {} : {}, name:data.name, oblique:data.oblique, kathina:hasRecipient(), packId });
+    return lookupChantWord(word, { overrides: l ? data.glossary[packId]?.[lineKey(l)] || {} : {}, name:data.name, oblique:data.oblique, kathina:hasRecipient(), packId, lineIndex:index });
   }
   function wordPanel(index) {
     if (!selectedWord || selectedWord.index !== index) return '';

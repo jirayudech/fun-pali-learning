@@ -1,5 +1,5 @@
 import { chantRoman } from './chant-engine.js?v=20261031-pdf1';
-import { chantWordKey } from './chant-lexicon.js?v=20261203-paritta2';
+import { chantWordKey } from './chant-lexicon.js?v=20261203-paritta3';
 import { lookupChantAnalysis } from './chant-analysis.js?v=20261031-pdf1';
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
 export function chantWordMarkup(text, lineIndex, action = 'chant-word') {
