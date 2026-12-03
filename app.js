@@ -1,4 +1,4 @@
-import { createStudyPlanController } from './study-plan-ui.js?v=20261203-case-writing2';
+import { createStudyPlanController } from './study-plan-ui.js?v=20261203-pali-hub1';
 import { config } from './config.js?v=20261031-pdf1';
 import { lessons, recommend } from './lessons.js?v=20261031-pdf1';
 import { paliMarkup, paliText } from './pali-script.js?v=20261031-pdf1';

@@ -45,5 +45,10 @@ test('writing screen hides the model until a draft is written, then records the 
     await ui.action('plan-mistakes');
     assert.match(html,/จตุตถีเป็นผู้รับ ฉัฏฐีสัมพันธ์กับจีวร/);
     assert.equal(JSON.parse(storage.get('test-plan')).records[0].result,'again');
+    await ui.action('plan-hub');
+    assert.match(html,/ศูนย์รวมเรียนบาลี/);
+    assert.match(html,/https:\/\/dpdict\.net\//);
+    assert.match(html,/plan-exam:archive/);
+
   } finally {delete globalThis.document;delete globalThis.localStorage;delete globalThis.window;}
 });
