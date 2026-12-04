@@ -1,6 +1,6 @@
 import { createChantTooltip } from './chant-word-ui.js?v=20261203-paritta3';
 import { lookupChantWord } from './chant-lexicon.js?v=20261203-paritta3';
-import { createStudyPlanController } from './study-plan-ui.js?v=20261203-pali-hub1';
+import { createStudyPlanController } from './study-plan-ui.js?v=20261204-akhyata1';
 import { config } from './config.js?v=20261031-pdf1';
 import { lessons, recommend } from './lessons.js?v=20261031-pdf1';
 import { paliMarkup, paliText } from './pali-script.js?v=20261031-pdf1';
@@ -46,6 +46,26 @@ function entryView() {
 }
 const date = value => new Date(value).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' });
 function toast(text) { const el = document.querySelector('#toast'); el.textContent = text; el.classList.add('visible'); setTimeout(() => el.classList.remove('visible'), 4500); }
+// Keep this live region outside the app shell: navigation replaces the shell.
+const lessonLoadStatus = document.createElement('div');
+lessonLoadStatus.className = 'lesson-load-status';
+lessonLoadStatus.setAttribute('role', 'status');
+document.body.append(lessonLoadStatus);
+let activeLessonLoad = null;
+function beginLessonLoad(target) {
+  const ticket = Symbol();
+  activeLessonLoad = ticket;
+  target.disabled = true;
+  target.setAttribute('aria-busy', 'true');
+  lessonLoadStatus.textContent = 'กำลังโหลดบทเรียน…';
+  return () => {
+    target.removeAttribute('aria-busy');
+    if (activeLessonLoad === ticket) {
+      lessonLoadStatus.textContent = '';
+      activeLessonLoad = null;
+    }
+  };
+}
 function saveSession(next) { session = next; if (next) localStorage.setItem(SESSION_KEY, JSON.stringify(next)); else localStorage.removeItem(SESSION_KEY); }
 async function request(path, { method = 'GET', data, authenticated = true } = {}) {
   if (!configured) throw new Error('ยังไม่ได้เชื่อม Supabase กรุณาใช้โหมดทดลองก่อน');
@@ -220,21 +240,23 @@ function localGame(lessonId) {
   const practice = createPractice(questions);
   return { lessonId, demo: true, storageKey: localGameKey(), practice, question: questions[0], step: 0, total: questions.length, initialTotal: questions.length, xp: 0, combo: 0, bestCombo: 0 };
 }
-async function handleGameAction(action) {
+async function handleGameAction(action, origin = null) {
   if (gameBusy) return;
   if (action.startsWith('game-start:')) {
     gameBusy = true;
     try {
       const lessonId = action.split(':')[1];
-      if (!demo && gameProgress?.unavailable) await loadGameProgress();
+      // A known unavailable backend should not delay bundled practice.
       const localPractice = demo || Boolean(gameProgress?.unavailable);
       if (localPractice) {
         game = localGame(lessonId);
       } else {
         try {
           const run = await request('/rest/v1/rpc/start_game', { method: 'POST', data: { p_lesson_id: lessonId } });
+          if (origin && !origin.isConnected) return;
           game = { ...run, lessonId, demo: false, xp: 0, combo: 0, bestCombo: 0 };
         } catch (error) {
+          if (origin && !origin.isConnected) return;
           if (!session || lessonById(lessonId)?.level !== 'ประโยค 1–2') throw error;
           game = localGame(lessonId);
           toast('ชุดออนไลน์ของบทใหม่ยังไม่พร้อม เริ่มฝึกและเก็บคะแนนในเครื่องนี้ได้');
@@ -329,11 +351,10 @@ async function loadDashboard() {
   }
   dashboard.localHistory = demo ? [] : demoGameData(localGameKey()).history;
   dashboard.recommendation = recommend(learningHistory(), dashboard.reportedLessons || []);
-  await loadGameProgress();
-  let serverCompletions = [];
-  if (!demo && !gameProgress?.unavailable) {
-    try { serverCompletions = await request('/rest/v1/lesson_completions?select=lesson_id'); } catch {}
-  }
+  const [, serverCompletions] = await Promise.all([
+    loadGameProgress(),
+    demo ? [] : request('/rest/v1/lesson_completions?select=lesson_id').catch(() => [])
+  ]);
   dashboard.reportedLessons = [...new Set([...demoGameData(localGameKey()).completedLessons, ...serverCompletions.map(c => c.lesson_id)])];
   dashboard.recommendation = recommend(learningHistory(), dashboard.reportedLessons);
   if (sessionStorage.getItem('pali-restore-basics') === '1') {
@@ -357,6 +378,7 @@ app.addEventListener('click', async event => {
   const target = event.target.closest('[data-action]');
   if (!target || target.disabled) return;
   const action = target.dataset.action;
+  let endLessonLoad;
   try {
     if (action === 'plan-open') { sessionStorage.setItem('pali-open-plan', '1'); if (dashboard) { view = 'plan'; render(); } else renderAuth(); return; }
     if (action.startsWith('plan-exam:')) { studyPlan.leave(); view = 'exams'; await exams.action('exam-' + action.slice('plan-exam:'.length)); return; }
@@ -417,7 +439,10 @@ app.addEventListener('click', async event => {
       if (gameProgress?.unavailable) toast('ระบบอันดับยังไม่พร้อม ชื่อที่กรอกยังอยู่ กรุณาให้ผู้ดูแลเปิดระบบก่อน');
       return;
     }
-    if (action.startsWith('game-')) { await handleGameAction(action); return; }
+    if (action.startsWith('game-')) {
+      if (action.startsWith('game-start:') && !gameBusy && !demo && !gameProgress?.unavailable) endLessonLoad = beginLessonLoad(target);
+      await handleGameAction(action, target); return;
+    }
     if (action === 'google-login') {
       target.disabled = true;
       document.querySelector('#auth-error').textContent = '';
@@ -436,13 +461,14 @@ app.addEventListener('click', async event => {
       if (!demo) await request('/auth/v1/logout', { method: 'POST', data: {} });
       saveSession(null); demo = false; dashboard = null; quiz = null; return renderPublicChants();
     }
-    if (action.startsWith('nav:')) { if (view === 'chants') chants.leave(); view = action.split(':')[1]; if (view !== 'chants') clearChantUrl(); if (view === 'leaderboard') await loadBoard(); render(); window.scrollTo(0, 0); return; }
+    if (action.startsWith('nav:')) { lessonLoadStatus.textContent = ''; if (view === 'chants') chants.leave(); view = action.split(':')[1]; if (view !== 'chants') clearChantUrl(); if (view === 'leaderboard') await loadBoard(); render(); window.scrollTo(0, 0); return; }
     if (action.startsWith('lesson:')) { view = action; render(); window.scrollTo(0, 0); return; }
     if (action.startsWith('quiz:')) {
-      target.disabled = true;
       const id = action.split(':')[1];
-      quiz = demo ? { lessonId: id, questions: lessonById(id).questions } : { ...(await request('/rest/v1/rpc/start_quiz', { method: 'POST', data: { p_lesson_id: id } })), lessonId: id };
-      view = 'quiz'; render(); window.scrollTo(0, 0); return;
+      if (!demo) endLessonLoad = beginLessonLoad(target);
+      const nextQuiz = demo ? { lessonId: id, questions: lessonById(id).questions } : { ...(await request('/rest/v1/rpc/start_quiz', { method: 'POST', data: { p_lesson_id: id } })), lessonId: id };
+      if (!target.isConnected) return;
+      quiz = nextQuiz; view = 'quiz'; render(); window.scrollTo(0, 0); return;
     }
     if (action === 'copy') {
       try { await navigator.clipboard.writeText(paliText(tutorPrompt())); toast('คัดลอกแล้ว นำไปวางใน ChatGPT ได้เลย'); }
@@ -455,7 +481,7 @@ app.addEventListener('click', async event => {
   } catch (error) {
     if (action === 'google-login') document.querySelector('#auth-error').textContent = error.message;
     else toast(error.message);
-  } finally { if (target.isConnected) target.disabled = false; }
+  } finally { endLessonLoad?.(); if (target.isConnected) target.disabled = false; }
 });
 app.addEventListener('submit', async event => {
   event.preventDefault();
