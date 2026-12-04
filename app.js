@@ -1,7 +1,7 @@
 import { createChantTooltip } from './chant-word-ui.js?v=20261203-paritta3';
 import { lookupChantWord } from './chant-lexicon.js?v=20261203-paritta3';
-import { createStudyPlanController } from './study-plan-ui.js?v=20261204-akhyata1';
-import { config } from './config.js?v=20261031-pdf1';
+import { createStudyPlanController } from './study-plan-ui.js?v=20261204-public-prep2';
+import { config } from './config.js?v=20261204-public-prep1';
 import { lessons, recommend } from './lessons.js?v=20261031-pdf1';
 import { paliMarkup, paliText } from './pali-script.js?v=20261031-pdf1';
 import { selectPair } from './pairing.js?v=20261031-pdf1';
@@ -10,15 +10,16 @@ import { grammarLessons } from './grammar.js?v=20261031-pdf1';
 import { createPractice, submitPractice, advancePractice, bangkokDay } from './game-engine.js?v=20261031-pdf1';
 import { gameLobby, gameQuestion, gameResult, leaderboardView } from './game-ui.js?v=20261031-pdf1';
 import { OAUTH_KEY, startGoogleOAuth, consumeGoogleVerifier, oauthErrorMessage } from './oauth.js?v=20261031-pdf1';
-import { createChantController } from './chant-ui.js?v=20261203-paritta3';
+import { createChantController } from './chant-ui.js?v=20261204-public-prep1';
 import { daysToKathina } from './chant-engine.js?v=20261031-pdf1';
 import { createExamController } from './exam-ui.js?v=20261031-pdf1';
 import { createDailyController } from './daily-ui.js?v=20261031-pdf1';
 import { akkharaHub, akkharaTeaser, akkharaLessonExtras } from './akkhara-ui.js?v=20261031-pdf1';
-import { chantPublicContent, publicChantWord, publicChant, requestedChant, chantShareUrl, CHANT_TARGET_KEY, FEATURED_CHANT } from './chant-public.js?v=20261203-paritta3';
+import { chantPublicContent, publicChantWord, publicChant, requestedChant, chantShareUrl, CHANT_TARGET_KEY, FEATURED_CHANT } from './chant-public.js?v=20261204-public-prep1';
 
 const app = document.querySelector('#app');
 const configured = /^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/.test(config.supabaseUrl) && Boolean(config.supabasePublishableKey);
+const publicRegistration = config.publicRegistration === true;
 const SESSION_KEY = 'pali-auth-v1';
 const DEMO_KEY = 'pali-demo-history-v1';
 let session = null, demo = false, dashboard = null, view = 'home', authTab = 'login', quiz = null;
@@ -27,12 +28,17 @@ let publicPackId = null;
 const publicChantTooltip = createChantTooltip((word,lineIndex) => lookupChantWord(word,{packId:publicPackId,lineIndex}));
 let game = null, gameProgress = null, board = null, gameBusy = false;
 const DEMO_GAME_KEY = 'pali-demo-games-v1';
-const BASELINE_LESSONS = ['sounds','words','sentences','noun-roles','cases','number','verbs','pronouns','grammar-review'];
-const chants = createChantController({ storageKey: () => `pali-chants-v1:${demo ? 'demo' : dashboard?.user?.id || session?.user?.id || 'this-device'}`, show: shell, notify: toast, onPackChange: syncChantUrl });
-const exams = createExamController({ storageKey: () => `pali-exams-v1:${demo ? 'demo' : dashboard?.user?.id || session?.user?.id || 'this-device'}`, show: shell, notify: toast });
-const daily = createDailyController({ storageKey: () => `pali-daily-v1:${demo ? 'demo' : dashboard?.user?.id || session?.user?.id || 'this-device'}`,
+function learningStorageScope() {
+  if (demo) return 'demo';
+  const id = dashboard?.user?.id;
+  if (!id) throw new Error('ยืนยันบัญชีไม่ได้ กรุณาเข้าสู่ระบบใหม่');
+  return id;
+}
+const chants = createChantController({ storageKey: () => `pali-chants-v1:${learningStorageScope()}`, show: shell, notify: toast, onPackChange: syncChantUrl });
+const exams = createExamController({ storageKey: () => `pali-exams-v1:${learningStorageScope()}`, show: shell, notify: toast });
+const daily = createDailyController({ storageKey: () => `pali-daily-v1:${learningStorageScope()}`,
   context: () => ({ history: learningHistory(), reported: dashboard.reportedLessons || [], lessonTitle: id => lessonById(id).title, lessonCount: lessons.length }), show: shell, notify: toast });
-const studyPlan = createStudyPlanController({ storageKey: () => `pali-study-plan-v1:${demo ? 'demo' : dashboard?.user?.id || session?.user?.id || 'this-device'}`, examStorageKey: () => `pali-exams-v1:${demo ? 'demo' : dashboard?.user?.id || session?.user?.id || 'this-device'}`, context: () => ({ history: learningHistory() }), show: shell, notify: toast });
+const studyPlan = createStudyPlanController({ storageKey: () => `pali-study-plan-v1:${learningStorageScope()}`, examStorageKey: () => `pali-exams-v1:${learningStorageScope()}`, context: () => ({ history: learningHistory() }), show: shell, notify: toast });
 const esc = text => String(text ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const lessonById = id => lessons.find(l => l.id === id);
 function entryView() {
@@ -105,7 +111,7 @@ function clearChantUrl() {
 function renderPublicChants(id = null) {
   chants.leave(); publicChantTooltip.hide(); publicPackId = publicChant(id)?.id || null; view = 'chant-preview';
   if (publicPackId) syncChantUrl(publicPackId); else clearChantUrl();
-  app.innerHTML = `<div class="public-layout">${publicHeader()}<main>${chantPublicContent(publicPackId, Boolean(session && !demo))}</main><footer class="footer">บาลีทีละนิด · ฝึกท่องฟรี ทีละวรรค ทีละวัน</footer></div>`;
+  app.innerHTML = `<div class="public-layout">${publicHeader()}<main><section class="bottom-note"><div><h2>เรียนบาลีโดยไม่ต้องสมัคร</h2><p>เปิดบทเรียน ฝึกไวยากรณ์ และซ้อมสอบได้ทันที ผลฝึกอยู่ในเบราว์เซอร์นี้ ไม่ซิงก์ข้ามเครื่อง</p></div><button type="button" class="button" data-action="guest-start">เริ่มเรียนโดยไม่สมัคร</button></section>${chantPublicContent(publicPackId, Boolean(session && !demo))}<details class="panel"><summary>ข้อมูลการเรียนและความเป็นส่วนตัว</summary><p>โหมดไม่สมัครเก็บผลฝึกในเบราว์เซอร์นี้ หากใช้เครื่องร่วมกัน คนที่เปิดเว็บไซต์ด้วยเบราว์เซอร์เดียวกันอาจเห็นผลฝึก ควรใช้หน้าต่างส่วนตัวหากไม่ต้องการให้เหลือข้อมูลหลังปิด</p><p>บัญชีที่มีอยู่: อีเมลและการเข้าสู่ระบบจัดการผ่าน Supabase ส่วนผลแบบฝึกที่รองรับจะบันทึกกับบัญชี บางส่วน เช่น ร่างคำตอบและคลังบทสวด ยังเก็บในเครื่องเท่านั้น การคัดลอกบทเรียนไป ChatGPT เป็นทางเลือกและไม่ส่งประวัติให้โดยอัตโนมัติ</p></details></main><footer class="footer">บาลีทีละนิด · ฝึกท่องฟรี ทีละวรรค ทีละวัน</footer></div>`;
 }
 function rememberChant(id) {
   if (publicChant(id)) sessionStorage.setItem(CHANT_TARGET_KEY, id);
@@ -122,7 +128,7 @@ async function requireChantLogin(id = null) {
 }
 function renderAuth(message = '') {
   view = 'auth';
-  app.innerHTML = `${publicHeader()}<main class="auth-layout"><section class="auth-intro">${brand()}<div class="auth-mark"><img src="${art.guide}" alt="น้องช้างใบลานชวนเรียนบาลี" width="180" height="180"></div><div class="eyebrow">A LITTLE EVERY DAY</div><h1>เปิดประตูสู่ภาษาบาลี<br>ทีละคำ ทีละวัน</h1><p>เริ่มจากเสียงที่คุ้นเคย ไปสู่ความหมายที่ลึกขึ้น<br>มีพื้นที่เรียนรู้ และเส้นทางที่เป็นของคุณเอง</p><span class="badge">${lessons.length} บทเรียน · เรียนฟรี</span></section><section class="panel">${sessionStorage.getItem('pali-open-chants') === '1' ? `<div class="banner">เข้าสู่ระบบเพื่อฝึก ${esc(publicChant(sessionStorage.getItem(CHANT_TARGET_KEY))?.title || 'บทสวดที่เลือก')} · เมื่อเข้าสู่ระบบแล้วจะเปิดบทนี้ให้ทันที</div><p><button class="button secondary small" data-action="auth-back">← กลับไปอ่านบทสวด</button></p>` : ''}<div class="tabs"><button data-action="login-tab" class="${authTab === 'login' ? 'active' : ''}">เข้าสู่ระบบ</button><button data-action="register-tab" class="${authTab === 'register' ? 'active' : ''}">สร้างบัญชี</button></div>${!configured ? '<div class="banner">เว็บไซต์ยังไม่ได้เชื่อมฐานข้อมูล บัญชีและประวัติออนไลน์ยังใช้ไม่ได้ ลองบทเรียนตัวอย่างได้ด้านล่าง</div>' : ''}<div class="social-auth"><button class="button google full" data-action="google-login" ${!configured ? 'disabled' : ''}><span class="google-mark" aria-hidden="true">G</span>เข้าสู่ระบบด้วย Google</button><div class="auth-divider"><span>หรือใช้อีเมล</span></div></div><form id="auth-form">${authTab === 'register' ? '<label for="name">อยากให้เราเรียกคุณว่าอะไร?</label><input id="name" name="name" maxlength="60" required autocomplete="nickname" placeholder="ชื่อเล่นของคุณ">' : ''}<label for="email">อีเมล</label><input id="email" name="email" type="email" required autocomplete="email" placeholder="you@example.com"><label for="password">รหัสผ่าน ${authTab === 'register' ? '(อย่างน้อย 10 ตัว)' : ''}</label><input id="password" name="password" type="password" minlength="${authTab === 'register' ? '10' : '1'}" maxlength="128" required autocomplete="${authTab === 'register' ? 'new-password' : 'current-password'}"><p class="error" id="auth-error" role="alert">${esc(message)}</p><button class="button full" type="submit" ${!configured ? 'disabled' : ''}>${authTab === 'login' ? 'เข้าสู่พื้นที่เรียนรู้ →' : 'สร้างบัญชีของฉัน →'}</button></form><p class="auth-footer">บัญชีและประวัติเก็บที่ Supabase แยกตามผู้เรียน ผู้ดูแลโครงการสามารถเข้าถึงฐานข้อมูลได้ รหัสผ่านจัดการโดย Supabase Auth<br>ไม่มีการเชื่อมบัญชี ChatGPT หรือส่งประวัติไปยัง ChatGPT โดยอัตโนมัติ</p>${button('ลองเรียนโดยไม่สร้างบัญชี', 'demo', 'secondary full')}<p class="auth-footer">โหมดทดลองเก็บประวัติเฉพาะเบราว์เซอร์นี้ ไม่ซิงก์ข้ามเครื่อง</p></section></main>`;
+  app.innerHTML = `${publicHeader()}<main class="auth-layout"><section class="auth-intro">${brand()}<div class="auth-mark"><img src="${art.guide}" alt="น้องช้างใบลานชวนเรียนบาลี" width="180" height="180"></div><div class="eyebrow">A LITTLE EVERY DAY</div><h1>เปิดประตูสู่ภาษาบาลี<br>ทีละคำ ทีละวัน</h1><p>เริ่มจากเสียงที่คุ้นเคย ไปสู่ความหมายที่ลึกขึ้น<br>มีพื้นที่เรียนรู้ และเส้นทางที่เป็นของคุณเอง</p><span class="badge">${lessons.length} บทเรียน · เรียนฟรี</span></section><section class="panel">${sessionStorage.getItem('pali-open-chants') === '1' ? `<div class="banner">เข้าสู่ระบบเพื่อฝึก ${esc(publicChant(sessionStorage.getItem(CHANT_TARGET_KEY))?.title || 'บทสวดที่เลือก')} · เมื่อเข้าสู่ระบบแล้วจะเปิดบทนี้ให้ทันที</div><p><button class="button secondary small" data-action="auth-back">← กลับไปอ่านบทสวด</button></p>` : ''}<div class="tabs"><button data-action="login-tab" class="${authTab === 'login' ? 'active' : ''}">เข้าสู่ระบบ</button>${publicRegistration ? `<button data-action="register-tab" class="${authTab === 'register' ? 'active' : ''}">สร้างบัญชี</button>` : ''}</div>${!configured ? '<div class="banner">เว็บไซต์ยังไม่ได้เชื่อมฐานข้อมูล บัญชีและประวัติออนไลน์ยังใช้ไม่ได้ ลองบทเรียนตัวอย่างได้ด้านล่าง</div>' : ''}<div class="social-auth"><button class="button google full" data-action="google-login" ${!configured ? 'disabled' : ''}><span class="google-mark" aria-hidden="true">G</span>เข้าสู่ระบบด้วย Google</button><div class="auth-divider"><span>หรือใช้อีเมล</span></div></div><form id="auth-form">${authTab === 'register' ? '<label for="name">อยากให้เราเรียกคุณว่าอะไร?</label><input id="name" name="name" maxlength="60" required autocomplete="nickname" placeholder="ชื่อเล่นของคุณ">' : ''}<label for="email">อีเมล</label><input id="email" name="email" type="email" required autocomplete="email" placeholder="you@example.com"><label for="password">รหัสผ่าน ${authTab === 'register' ? '(อย่างน้อย 10 ตัว)' : ''}</label><input id="password" name="password" type="password" minlength="${authTab === 'register' ? '10' : '1'}" maxlength="128" required autocomplete="${authTab === 'register' ? 'new-password' : 'current-password'}"><p class="error" id="auth-error" role="alert">${esc(message)}</p><button class="button full" type="submit" ${!configured ? 'disabled' : ''}>${authTab === 'login' ? 'เข้าสู่พื้นที่เรียนรู้ →' : 'สร้างบัญชีของฉัน →'}</button></form><p class="auth-footer">บัญชีและประวัติเก็บที่ Supabase แยกตามผู้เรียน ผู้ดูแลโครงการสามารถเข้าถึงฐานข้อมูลได้ รหัสผ่านจัดการโดย Supabase Auth<br>ไม่มีการเชื่อมบัญชี ChatGPT หรือส่งประวัติไปยัง ChatGPT โดยอัตโนมัติ</p>${button('ลองเรียนโดยไม่สร้างบัญชี', 'demo', 'secondary full')}<p class="auth-footer">โหมดทดลองเก็บประวัติเฉพาะเบราว์เซอร์นี้ ไม่ซิงก์ข้ามเครื่อง</p></section></main>`;
 }
 function shell(content) {
   const name = dashboard.user.name;
@@ -188,12 +194,12 @@ function render() {
     return;
   }
   if (view === 'tutor') {
-    shell(`<div class="heading"><div><div class="eyebrow">LEARN WITH YOUR CHATGPT</div><h1>ติวเตอร์ส่วนตัวของคุณ</h1><p class="muted">ใช้บัญชี ChatGPT ของคุณเอง โดยไม่ต้องเชื่อมรหัสผ่านกับเว็บนี้</p></div></div><div class="tutor-info"><section class="panel"><h2>นำบทเรียนไปคุยต่อ</h2><ol><li>คัดลอกข้อความบริบทด้านล่าง</li><li>เปิด ChatGPT แล้วเข้าสู่บัญชีของคุณ</li><li>วางข้อความในแชตใหม่ แล้วเริ่มเรียนได้เลย</li></ol><p class="muted">เว็บไม่สามารถใช้โควตา Plus ผ่าน API ได้ การสนทนาจะเกิดใน ChatGPT และอยู่ภายใต้โควตาของบัญชีนั้น ผลสนทนาไม่ซิงก์กลับมายังเว็บ</p><div class="actions">${button('คัดลอกบริบท', 'copy')}<a class="button secondary" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">เปิด ChatGPT ↗</a></div></section><section class="panel"><h2>ปรับตามความก้าวหน้าของคุณ</h2><p class="muted">ระบบเลือกบทที่ควรทบทวนจากคะแนนล่าสุด หากไม่มีจุดที่ต้องทบทวน จะเลือกบทที่ยังไม่ได้เรียน การแนะนำนี้ใช้กติกาจากคะแนน ไม่ได้เรียก AI</p><h3>แนะนำ: ${lessonById(dashboard.recommendation.lessonId).title}</h3><p class="muted">ข้อความที่คัดลอกมีเฉพาะบทเรียนและคะแนน ไม่ใส่อีเมลหรือรหัสผ่าน คุณตรวจแก้ก่อนนำไปส่งได้</p></section></div><section class="panel"><h3>บริบทที่คุณจะนำไปวางใน ChatGPT</h3><pre class="prompt" id="tutor-prompt">${esc(paliText(tutorPrompt()))}</pre></section>`);
+    shell(`<div class="heading"><div><div class="eyebrow">LEARN WITH YOUR CHATGPT</div><h1>ติวเตอร์ส่วนตัวของคุณ</h1><p class="muted">ใช้บัญชี ChatGPT ของคุณเอง โดยไม่เชื่อมบัญชีกับเว็บนี้</p></div></div><div class="tutor-info"><section class="panel"><h2>นำบทเรียนไปคุยต่อ</h2><ol><li>คัดลอกข้อความบริบทด้านล่าง</li><li>เปิด ChatGPT แล้วเข้าสู่บัญชีของคุณ</li><li>วางข้อความในแชตใหม่ แล้วเริ่มเรียนได้เลย</li></ol><p class="muted">เว็บไม่สามารถใช้โควตา Plus ผ่าน API ได้ การสนทนาจะเกิดใน ChatGPT และอยู่ภายใต้โควตาของบัญชีนั้น ผลสนทนาไม่ซิงก์กลับมายังเว็บ</p><div class="actions">${button('คัดลอกบริบท', 'copy')}<a class="button secondary" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">เปิด ChatGPT ↗</a></div></section><section class="panel"><h2>ปรับตามความก้าวหน้าของคุณ</h2><p class="muted">ระบบเลือกบทที่ควรทบทวนจากคะแนนล่าสุด หากไม่มีจุดที่ต้องทบทวน จะเลือกบทที่ยังไม่ได้เรียน การแนะนำนี้ใช้กติกาจากคะแนน ไม่ได้เรียก AI</p><h3>แนะนำ: ${lessonById(dashboard.recommendation.lessonId).title}</h3><p class="muted">ข้อความที่คัดลอกไม่มีชื่อ อีเมล คะแนน หรือประวัติการฝึก กรุณาตรวจข้อความก่อนนำไปวางใน ChatGPT</p></section></div><section class="panel"><h3>บริบทที่คุณจะนำไปวางใน ChatGPT</h3><pre class="prompt" id="tutor-prompt">${esc(paliText(tutorPrompt()))}</pre></section>`);
   }
 }
 function tutorPrompt() {
   const recommended = lessonById(dashboard.recommendation.lessonId);
-  return `ช่วยเป็นติวเตอร์ภาษาบาลีสำหรับผู้เริ่มต้น สอนเป็นภาษาไทยอย่างใจเย็น\nเป้าหมายหลัก: เตรียมสอบบาลีสนามหลวง วันที่ 3–4 มีนาคม 2570 ตามเป้าหมายที่ฉันกำหนด ระดับประโยค 1–2 เน้นไวยากรณ์พื้นฐาน การแยกรูปศัพท์ การสัมพันธ์หน้าที่คำ และการแปลบาลีเป็นไทย ประเมินพื้นฐานจากคำตอบก่อนเพิ่มความยาก อย่าอ้างว่าโจทย์แต่งเป็นข้อสอบจริง\nใช้บาลีอักษรไทยเป็นหลัก และกำกับอักษรโรมัน\nบทเรียนที่ควรฝึก: ${recommended.title}\nเหตุผล: ${dashboard.recommendation.reason}\n\nความก้าวหน้าล่าสุด:\n${dashboard.recommendation.stats.map(s => `${lessonById(s.id).title}: ${s.attempts ? `ฝึก ${s.attempts} ครั้ง คะแนนล่าสุด ${Math.round(s.latestScore * 100)}%` : s.reported ? 'เรียนแล้วตามที่ฉันแจ้ง (ยังไม่มีคะแนนแบบฝึกหัด)' : 'ยังไม่ได้ฝึก'}`).join('\n')}\n\nเนื้อหาที่กำลังเรียน:\n${recommended.blocks.map(([h, t]) => `${h}: ${t}`).join('\n')}\n\nช่วยถามประเมินความเข้าใจทีละข้อ รอให้ฉันตอบก่อนเฉลย อธิบายรูปศัพท์และหน้าที่คำด้วยตัวอย่างง่าย ๆ แยกตัวอย่างแต่งเพื่อเรียนจากคำอ้างในคัมภีร์ ถ้าไม่แน่ใจให้บอกตรง ๆ และอย่าแต่งแหล่งอ้างอิงขึ้นเอง เริ่มจากคำถามสั้นหนึ่งข้อ`;
+  return `ช่วยเป็นติวเตอร์ภาษาบาลีสำหรับผู้เริ่มต้น สอนเป็นภาษาไทยอย่างใจเย็น\nเป้าหมายหลัก: เตรียมสอบบาลีสนามหลวง วันที่ 3–4 มีนาคม 2570 ตามเป้าหมายที่ฉันกำหนด ระดับประโยค 1–2 เน้นไวยากรณ์พื้นฐาน การแยกรูปศัพท์ การสัมพันธ์หน้าที่คำ และการแปลบาลีเป็นไทย ประเมินพื้นฐานจากคำตอบก่อนเพิ่มความยาก อย่าอ้างว่าโจทย์แต่งเป็นข้อสอบจริง\nใช้บาลีอักษรไทยเป็นหลัก และกำกับอักษรโรมัน\nบทเรียนที่ควรฝึก: ${recommended.title}\n\nเนื้อหาที่กำลังเรียน:\n${recommended.blocks.map(([h, t]) => `${h}: ${t}`).join('\n')}\n\nช่วยถามประเมินความเข้าใจทีละข้อ รอให้ฉันตอบก่อนเฉลย อธิบายรูปศัพท์และหน้าที่คำด้วยตัวอย่างง่าย ๆ แยกตัวอย่างแต่งเพื่อเรียนจากคำอ้างในคัมภีร์ ถ้าไม่แน่ใจให้บอกตรง ๆ และอย่าแต่งแหล่งอ้างอิงขึ้นเอง เริ่มจากคำถามสั้นหนึ่งข้อ`;
 }
 function demoGameData(storageKey = DEMO_GAME_KEY) {
   try {
@@ -202,7 +208,7 @@ function demoGameData(storageKey = DEMO_GAME_KEY) {
   } catch { return { credits: {}, days: [], history: [], completedLessons: [] }; }
 }
 function localGameKey() {
-  return demo ? DEMO_GAME_KEY : `pali-local-games-v1:${dashboard?.user?.id || session?.user?.id || 'this-device'}`;
+  return demo ? DEMO_GAME_KEY : `pali-local-games-v1:${learningStorageScope()}`;
 }
 function learningHistory() {
   return [...dashboard.history, ...(dashboard.localHistory || [])].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
@@ -347,7 +353,12 @@ async function loadDashboard() {
       request('/rest/v1/profiles?select=user_id,display_name&limit=1'),
       request('/rest/v1/attempts?select=id,lesson_id,score,total,created_at&order=created_at.desc&limit=1000')
     ]);
-    dashboard = { user: { id: profile[0]?.user_id, name: profile[0]?.display_name || 'ผู้เรียน' }, history, recommendation: recommend(history) };
+    const id=profile?.[0]?.user_id;
+    if (typeof id !== 'string' || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) {
+      dashboard = null;
+      throw new Error('ยังยืนยันโปรไฟล์บัญชีนี้ไม่ได้ กรุณาลองเข้าสู่ระบบใหม่');
+    }
+    dashboard = { user: { id, name: profile[0].display_name || 'ผู้เรียน' }, history, recommendation: recommend(history) };
   }
   dashboard.localHistory = demo ? [] : demoGameData(localGameKey()).history;
   dashboard.recommendation = recommend(learningHistory(), dashboard.reportedLessons || []);
@@ -357,10 +368,7 @@ async function loadDashboard() {
   ]);
   dashboard.reportedLessons = [...new Set([...demoGameData(localGameKey()).completedLessons, ...serverCompletions.map(c => c.lesson_id)])];
   dashboard.recommendation = recommend(learningHistory(), dashboard.reportedLessons);
-  if (sessionStorage.getItem('pali-restore-basics') === '1') {
-    sessionStorage.removeItem('pali-restore-basics');
-    await markLessonsLearned(BASELINE_LESSONS);
-  }
+
 }
 async function markLessonsLearned(ids) {
   const data = demoGameData(localGameKey());
@@ -453,13 +461,19 @@ app.addEventListener('click', async event => {
       location.assign(url);
       return;
     }
-    if (action.endsWith('-tab')) { authTab = action === 'login-tab' ? 'login' : 'register'; return renderAuth(); }
+    if (action === 'login-tab' || action === 'register-tab') { authTab = publicRegistration && action === 'register-tab' ? 'register' : 'login'; return renderAuth(); }
+    if (action === 'guest-start') {
+      if (session && !demo) { if (!dashboard) await loadDashboard(); view = 'home'; return render(); }
+      clearChantUrl();
+      for (const key of [CHANT_TARGET_KEY,'pali-open-chants','pali-open-plan','pali-open-daily','pali-open-akkhara']) sessionStorage.removeItem(key);
+      demo = true; view = 'home'; await loadDashboard(); render(); window.scrollTo(0,0); return;
+    }
     if (action === 'demo') { demo = true; view = entryView(); await loadDashboard(); return render(); }
     if (action === 'logout') {
       exams.leave();
       chants.leave();
       if (!demo) await request('/auth/v1/logout', { method: 'POST', data: {} });
-      saveSession(null); demo = false; dashboard = null; quiz = null; return renderPublicChants();
+      saveSession(null); demo = false; dashboard = null; quiz = null; game = null; gameProgress = null; board = null; return renderPublicChants();
     }
     if (action.startsWith('nav:')) { lessonLoadStatus.textContent = ''; if (view === 'chants') chants.leave(); view = action.split(':')[1]; if (view !== 'chants') clearChantUrl(); if (view === 'leaderboard') await loadBoard(); render(); window.scrollTo(0, 0); return; }
     if (action.startsWith('lesson:')) { view = action; render(); window.scrollTo(0, 0); return; }
@@ -508,6 +522,7 @@ app.addEventListener('submit', async event => {
       const payload = { email: data.get('email').trim(), password: data.get('password') };
       let result;
       if (authTab === 'register') {
+        if (!publicRegistration) throw new Error('ยังไม่เปิดรับสมัครบัญชีใหม่ กรุณาใช้โหมดเรียนโดยไม่สมัคร');
         payload.data = { display_name: data.get('name').trim() };
         result = await request('/auth/v1/signup', { method: 'POST', authenticated: false, data: payload });
         if (!result.access_token) { authTab = 'login'; renderAuth('ส่งคำขอแล้ว กรุณาตรวจอีเมลและกดยืนยันก่อนเข้าสู่ระบบ (หากอีเมลนี้สมัครแล้ว ให้เข้าสู่ระบบ)'); return; }
@@ -552,12 +567,7 @@ async function initialize() {
     if (params.get('chants') === '1') sessionStorage.setItem('pali-open-chants', '1');
     const requestedPack = requestedChant(location.search);
     if (requestedPack) rememberChant(requestedPack);
-    if (params.get('learned') === 'basics') {
-      sessionStorage.setItem('pali-restore-basics', '1');
-      params.delete('learned');
-      const remaining = params.toString();
-      history.replaceState(null, '', location.pathname + (remaining ? '?' + remaining : '') + location.hash);
-    }
+    sessionStorage.removeItem('pali-restore-basics');
     const fragment = new URLSearchParams(location.hash.slice(1));
     const callbackError = params.get('error') || fragment.get('error');
     if (callbackError) {

@@ -1,5 +1,5 @@
 import { publicCollections, collectionPacks } from './chant-collections.js?v=20261203-paritta1';
-import { chantPacks, materializePack, KATHINA_RECIPIENT } from './chant-content.js?v=20261203-paritta3';
+import { chantPacks, materializePack, KATHINA_RECIPIENT } from './chant-content.js?v=20261204-public-prep1';
 import { chantWordMarkup } from './chant-word-ui.js?v=20261203-paritta3';
 import { lookupChantWord, chantWordKey } from './chant-lexicon.js?v=20261203-paritta3';
 import { chantRoman } from './chant-engine.js?v=20261031-pdf1';
@@ -9,7 +9,7 @@ export const CHANT_TARGET_KEY = 'pali-open-chant-pack';
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export const publicChant = id => chantPacks.find(p => p.id === id) || null;
 export function kathinaPdfPanel() {
-  return `<section class="bottom-note kathina-download" aria-label="ดาวน์โหลดบทสวดกฐิน"><div><h2>รวมบทสวดกฐิน · A4 หน้าเดียว</h2><p>อปโลกน์องค์ที่ ๓ · ญัตติทุติยกรรมวาจา · กาเล</p><p>PDF ฉบับนี้ใช้ชื่อผู้รับ <span class="pali-script">${esc(KATHINA_RECIPIENT.name)}</span> · บาลีอักษรไทยสำหรับพิมพ์</p></div><a class="button" href="./assets/kathina-a4.pdf" download="kathina-a4.pdf">ดาวน์โหลด PDF รวม ๓ บท ↓</a></section>`;
+  return `<section class="bottom-note kathina-download" aria-label="ดาวน์โหลดบทสวดกฐิน"><div><h2>รวมบทสวดกฐิน · A4 หน้าเดียว</h2><p>อปโลกน์องค์ที่ ๓ · ญัตติทุติยกรรมวาจา · กาเล</p><p>PDF แบบฝึกใช้ชื่อสมมติ <span class="pali-script">${esc(KATHINA_RECIPIENT.name)}</span> · บาลีอักษรไทยสำหรับพิมพ์</p></div><a class="button" href="./assets/kathina-a4.pdf" download="kathina-a4.pdf">ดาวน์โหลด PDF รวม ๓ บท ↓</a></section>`;
 }
 export function chantSourceLinks(pack) {
   return pack.sourceLinks?.length ? `<details class="chant-source-links"><summary>แหล่งต้นฉบับที่ใช้ตรวจ</summary><ul>${pack.sourceLinks.map(s => `<li><a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.title)}</a></li>`).join('')}</ul></details>` : '';

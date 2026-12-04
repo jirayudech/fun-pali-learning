@@ -11,7 +11,7 @@ test('recall tolerates spacing and punctuation but catches missing Pali signs an
   assert.equal(compareChant('อิมํ','อิม').firstDifference,3);
 });
 test('Pali romanization keeps clusters, preposed vowels and the recipient name', () => {
-  for (const [text,roman] of [['สุณาตุ เม ภนฺเต สงฺโฆ','suṇātu me bhante saṅgho'],['กิตฺตินนฺโท','kittinando'],['กิตฺตินนฺทสฺส','kittinandassa'],['เอวเมตํ ธารยามิ','evametaṃ dhārayāmi'],['กฐินํ อตฺถริตุํ','kaṭhinaṃ attharituṃ']]) assert.equal(chantRoman(text),roman);
+  for (const [text,roman] of [['สุณาตุ เม ภนฺเต สงฺโฆ','suṇātu me bhante saṅgho'],['ติสฺโส','tisso'],['ติสฺสสฺส','tissassa'],['เอวเมตํ ธารยามิ','evametaṃ dhārayāmi'],['กฐินํ อตฺถริตุํ','kaṭhinaṃ attharituṃ']]) assert.equal(chantRoman(text),roman);
 });
 test('ordering permits interchangeable repeated tokens but requires every token exactly once', () => {
   const tokens=['วา','อุปชฺฌาโย','วา'];
@@ -33,8 +33,8 @@ test('ceremony date is 1 November 2026 and large or empty transcript input is re
 test('both photograph-based packs use the supplied recipient in the right case and keep response out of the third monk part', () => {
   const third=materializePack(chantPacks[0]); const motion=materializePack(chantPacks[1]);
   assert.equal(third.length,9); assert.equal(motion.length,16);
-  assert.match(third[0].text,/กิตฺตินนฺโท/);
-  assert.match(third[5].text,/อายสฺมโต กิตฺตินนฺทสฺส/);
+  assert.match(third[0].text,/ติสฺโส/);
+  assert.match(third[5].text,/อายสฺมโต ติสฺสสฺส/);
   assert.equal(third.some(l=>l.text==='รุจฺจติ ภนฺเต'),false);
   assert.equal(motion.at(-1).text,'เอวเมตํ ธารยามิ');
   assert.ok([...third,...motion].every(l=>!/[{}]|สารธมฺม|ปวรสฺส/.test(l.text)));

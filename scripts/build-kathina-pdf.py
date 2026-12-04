@@ -3,14 +3,14 @@ Needs Python Playwright, Chromium, and pypdf in the development environment only
 Run from any directory: python scripts/build-kathina-pdf.py
 """
 from pathlib import Path
-import base64, html, json, subprocess
+import base64, html, json, os, subprocess
 from playwright.sync_api import sync_playwright
 from pypdf import PdfReader
 
 ROOT = Path(__file__).resolve().parent.parent
 DEST = ROOT / 'assets' / 'kathina-a4.pdf'
 source = subprocess.check_output(['node', '--input-type=module', '-e',
-    "import {chantPacks,materializePack,KATHINA_RECIPIENT} from './chant-content.js'; console.log(JSON.stringify({recipient:KATHINA_RECIPIENT,packs:chantPacks.map(p=>({id:p.id,title:p.title,lines:materializePack(p)}))}));"], cwd=ROOT, text=True)
+    "import {chantPacks,materializePack,KATHINA_RECIPIENT} from './chant-content.js'; console.log(JSON.stringify({recipient:KATHINA_RECIPIENT,packs:chantPacks.filter(p=>['third-monk','kathina-motion','kale-anumodana'].includes(p.id)).map(p=>({id:p.id,title:p.title,lines:materializePack(p)}))}));"], cwd=ROOT, text=True)
 data = json.loads(source)
 packs = {p['id']: p for p in data['packs']}
 font = base64.b64encode((ROOT / 'assets/fonts/noto-serif-thai.ttf').read_bytes()).decode()
@@ -25,11 +25,11 @@ page_html = '''<!doctype html><html lang="pi-Thai"><meta charset="utf-8"><title>
 header{border-bottom:1px solid #555;margin-bottom:3mm;padding-bottom:2mm}h1{font-size:17pt;margin:0;font-weight:600}header p{font-size:10pt;margin:0}
 main{display:grid;grid-template-columns:1fr 1fr;column-gap:7mm;align-items:start}section{margin-bottom:3mm}h2{font-size:12pt;margin:0 0 1.5mm;font-weight:700;border-bottom:1px solid #bbb;padding-bottom:1mm}section p{margin:0 0 1.2mm}section p span{white-space:nowrap}aside{font-size:9pt;border-top:1px dotted #999;padding-top:1mm;margin-top:1mm}
 footer{border-top:1px solid #555;padding-top:2mm;font-size:8pt;line-height:1.6}footer p{margin:0}
-</style><body><header><h1>บทสวดกฐิน · รวม ๓ บทใน A4 หน้าเดียว</h1><p>ผู้รับผ้ากฐิน: NAME / OBLIQUE</p></header><main><div>LEFT</div><div>RIGHT</div></main><footer><p>ฉบับซ้อม: ตรวจข้อความ ชื่อพระ ทางเลือกอาจารย์/อุปัชฌาย์ จุดหยุดและทำนองกับพระผู้กำกับก่อนสวด</p><p>องค์ที่ ๓ และญัตติ: ตามภาพต้นฉบับของผู้เรียน · กาเล: กาลทานสุตตคาถา (AN 5.36), ฉบับสวด “โอนา”</p><p>บาลีทีละนิด · jirayudech.github.io/fun-pali-learning/ · เรียงลำดับสวดตามหมายเลข ๑ → ๒ → ๓</p></footer></body></html>'''
+</style><body><header><h1>บทสวดกฐิน · รวม ๓ บทใน A4 หน้าเดียว</h1><p>ตัวอย่างฝึกอ่าน ใช้ชื่อสมมติ: NAME / OBLIQUE</p></header><main><div>LEFT</div><div>RIGHT</div></main><footer><p>ฉบับซ้อม: ตรวจข้อความ ชื่อพระ ทางเลือกอาจารย์/อุปัชฌาย์ จุดหยุดและทำนองกับพระผู้กำกับก่อนสวด</p><p>องค์ที่ ๓ และญัตติ: ตัวอย่างเพื่อฝึกอ่าน ไม่ใช่ฉบับพิธีที่รับรอง · กาเล: กาลทานสุตตคาถา (AN 5.36), ฉบับสวด “โอนา”</p><p>บาลีทีละนิด · jirayudech.github.io/fun-pali-learning/ · เรียงลำดับสวดตามหมายเลข ๑ → ๒ → ๓</p></footer></body></html>'''
 page_html = page_html.replace('FONT',font).replace('NAME',html.escape(data['recipient']['name'])).replace('OBLIQUE',html.escape(data['recipient']['oblique']))
 page_html = page_html.replace('LEFT',section('third-monk','๑ อปโลกน์กฐิน · องค์ที่ ๓')+section('kale-anumodana','๓ กาเล · อนุโมทนากฐิน')).replace('RIGHT',section('kathina-motion','๒ ญัตติทุติยกรรมวาจา'))
 with sync_playwright() as p:
-    browser = p.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
+    browser = p.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH', '/usr/bin/chromium'),args=['--no-sandbox'])
     page = browser.new_page(viewport={'width':794,'height':1123})
     page.set_content(page_html);page.evaluate('document.fonts.ready');page.emulate_media(media='print')
     # A4 printable height is 297 - 2*9 = 279 mm. Never truncate or hide overflow.

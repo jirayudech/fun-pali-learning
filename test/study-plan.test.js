@@ -50,3 +50,16 @@ test('next recall advances past reviewed units and returns due reviews first',as
  assert.equal(nextRecall(rows,'2026-11-30').id,'roles');
  assert.equal(nextRecall([], '2026-11-29', 'verb-parts').id,'verb-split');
 });
+
+test('personal focus is opt-in and leaves legacy plan settings unchanged',()=>{
+ const base=validatePlan({settings:{startDay:'2026-11-28',morning:'07:15',evening:'18:45',minutes:20,retreat:true}});
+ const focused=validatePlan({settings:{...base.settings,focus:'translation'}});
+ assert.equal(base.settings.focus,undefined);
+ assert.equal(focused.settings.morning,'07:15');
+ assert.equal(focused.settings.minutes,20);
+ assert.equal(focused.settings.focus,'translation');
+ assert.equal(planDay('2026-11-28',focused.settings).lesson,'translation-method');
+ assert.equal(planDay('2026-11-28',base.settings).lesson,'cases');
+ assert.equal(planDay('2026-12-14',focused.settings).lesson,planDay('2026-12-14',base.settings).lesson);
+ assert.equal(validatePlan({settings:{focus:'unknown'}}).settings.focus,undefined);
+});

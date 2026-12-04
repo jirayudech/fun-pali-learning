@@ -1,9 +1,9 @@
 import { collectionPacks, collectionForPack } from './chant-collections.js?v=20261203-paritta1';
-import { chantPacks, materializePack, KATHINA_RECIPIENT, KATHINA_VIDEO } from './chant-content.js?v=20261203-paritta3';
+import { chantPacks, materializePack, KATHINA_RECIPIENT } from './chant-content.js?v=20261204-public-prep1';
 import { chantRoman, chantTokens, compareChant, orderCorrect, parseChantLines, shuffledIndices, recordRecall, daysToKathina } from './chant-engine.js?v=20261031-pdf1';
 import { readAudio, storeAudio } from './chant-audio.js?v=20261031-pdf1';
 import { lookupChantWord, chantWordKey, validateWordGlosses, makeChantWordQuiz } from './chant-lexicon.js?v=20261203-paritta3';
-import { chantSourceLinks, kathinaPdfPanel } from './chant-public.js?v=20261203-paritta3';
+import { chantSourceLinks, kathinaPdfPanel } from './chant-public.js?v=20261204-public-prep1';
 import { chantCollections, validateChantLibrary } from './chant-library.js?v=20261031-pdf1';
 import { chantWordMarkup, createChantTooltip, chantWordAnalysisMarkup } from './chant-word-ui.js?v=20261203-paritta3';
 
@@ -53,7 +53,7 @@ export function validateChantData(raw) {
 }
 
 export function createChantController({ storageKey, show, notify, onPackChange = () => {} }) {
-  let key, data, packId = 'third-monk', lineIndex = 0, mode = 'read', collectionId = 'kathina', trial = null, audioUrl, audioOwner, mountId = 0, videoOpen = false, selectedWord = null;
+  let key, data, packId = 'third-monk', lineIndex = 0, mode = 'read', collectionId = 'kathina', trial = null, audioUrl, audioOwner, mountId = 0, selectedWord = null;
   const tooltip = createChantTooltip((word, index) => wordEntry(word, index));
   function load() {
     const next = storageKey();
@@ -61,7 +61,7 @@ export function createChantController({ storageKey, show, notify, onPackChange =
     leave(); key = next; data = defaults();
     try { const saved = localStorage.getItem(key); if (saved) data = validateChantData(JSON.parse(saved)); }
     catch { notify('ข้อมูลซ้อมสวดเดิมอ่านไม่ได้ กรุณานำเข้าไฟล์สำรอง'); }
-    packId = data.lastPack || 'third-monk'; collectionId=collectionForPack(pack(),data.lastCollection); lineIndex = Math.min(data.lastLine || 0,lines().length-1); mode = 'read'; trial = null; videoOpen = false;
+    packId = data.lastPack || 'third-monk'; collectionId=collectionForPack(pack(),data.lastCollection); lineIndex = Math.min(data.lastLine || 0,lines().length-1); mode = 'read'; trial = null;
   }
   function save() {
     data.lastPack=packId; data.lastLine=lineIndex; data.lastCollection=collectionId;
@@ -79,7 +79,7 @@ export function createChantController({ storageKey, show, notify, onPackChange =
   const complete = () => data.packs[packId]?.complete ?? pack().complete;
   function openPack(id) {
     load(); if (!packs().some(p => p.id === id)) return false;
-    if (id !== packId) { leave(); packId = id; collectionId=collectionForPack(pack(),collectionId); videoOpen = false; start('read', 0); }
+    if (id !== packId) { leave(); packId = id; collectionId=collectionForPack(pack(),collectionId); start('read', 0); }
     save(); return true;
   }
   function reportedComplete() { return data.reported[packId]?.text === lines().map(l => l.text).join('\n'); }
@@ -150,7 +150,7 @@ export function createChantController({ storageKey, show, notify, onPackChange =
   }
   function audioPanel() {
     const a = data.audio[packId] || {start:0,end:0,speed:1,loop:false};
-    return `<section class="panel chant-audio"><h2>ฟังแล้วสวดตาม · ทำนองของวัด</h2>${hasRecipient()?`<p>คลิปต้นแบบที่คุณส่ง ให้พระผู้กำกับยืนยันช่วงที่ต้องสวดและทำนองพระป่าธรรมยุตที่วัดใช้ ชื่อพระในคลิปอาจต่างจากงานนี้ ให้ซ้อมชื่อในต้นฉบับของคุณ</p><div class="actions">${button(videoOpen?'ปิดคลิปต้นแบบ':'เปิดคลิปต้นแบบในหน้านี้','video',true)}<a class="button secondary" href="${KATHINA_VIDEO}" target="_blank" rel="noopener noreferrer">ฟังบน YouTube ↗</a></div>${videoOpen?'<iframe class="chant-video" src="https://www.youtube-nocookie.com/embed/eu12ktzvpfQ" title="คลิปสวดกฐินต้นแบบที่ผู้เรียนส่ง" allow="fullscreen; encrypted-media" allowfullscreen></iframe>':''}<p class="muted">หากคลิปไม่อนุญาตให้ฝัง ให้เปิดบน YouTube เลือกความเร็วในเครื่องเล่นได้</p>`:'<p>ใช้ไฟล์เสียงที่ตรงกับบทและฉบับที่คุณฝึก เก็บแยกเป็นรายบท แล้วตั้งวน A–B เฉพาะช่วงที่ต้องการ</p>'}<h3>วนเฉพาะวรรคด้วยไฟล์เสียงจากวัด</h3><label for="chant-audio-file">เพิ่มไฟล์เสียงต้นแบบ (ไม่เกิน 80 MB)</label><input id="chant-audio-file" type="file" accept="audio/*"><p id="chant-audio-status" class="muted" role="status">กำลังตรวจเสียงที่เก็บในเครื่อง…</p><audio id="chant-audio" controls preload="metadata" hidden></audio><div class="chant-audio-controls"><label>เริ่ม A (วินาที)<input id="chant-audio-start" type="number" min="0" step="0.1" value="${a.start}"></label><label>จบ B (วินาที)<input id="chant-audio-end" type="number" min="0" step="0.1" value="${a.end}"></label><label>ความเร็ว<select id="chant-audio-speed"><option value="0.75" ${a.speed===0.75?'selected':''}>0.75×</option><option value="1" ${a.speed===1?'selected':''}>1×</option><option value="1.25" ${a.speed===1.25?'selected':''}>1.25×</option></select></label></div><label class="chant-check"><input type="checkbox" id="chant-audio-loop" ${a.loop?'checked':''}> วนช่วง A–B (ตั้ง B มากกว่า A)</label><p class="muted">ไฟล์เสียงอยู่เฉพาะอุปกรณ์นี้ ไม่แนบไปกับไฟล์สำรองบทสวด</p></section>`;
+    return `<section class="panel chant-audio"><h2>ฟังแล้วสวดตาม · ทำนองของวัด</h2><p>ใช้ไฟล์เสียงที่ได้รับอนุญาตจากวัดและตรงกับฉบับที่ฝึก เก็บและฟังได้เฉพาะในเบราว์เซอร์นี้</p><h3>วนเฉพาะวรรคด้วยไฟล์เสียงจากวัด</h3><label for="chant-audio-file">เพิ่มไฟล์เสียงต้นแบบ (ไม่เกิน 80 MB)</label><input id="chant-audio-file" type="file" accept="audio/*"><p id="chant-audio-status" class="muted" role="status">กำลังตรวจเสียงที่เก็บในเครื่อง…</p><audio id="chant-audio" controls preload="metadata" hidden></audio><div class="chant-audio-controls"><label>เริ่ม A (วินาที)<input id="chant-audio-start" type="number" min="0" step="0.1" value="${a.start}"></label><label>จบ B (วินาที)<input id="chant-audio-end" type="number" min="0" step="0.1" value="${a.end}"></label><label>ความเร็ว<select id="chant-audio-speed"><option value="0.75" ${a.speed===0.75?'selected':''}>0.75×</option><option value="1" ${a.speed===1?'selected':''}>1×</option><option value="1.25" ${a.speed===1.25?'selected':''}>1.25×</option></select></label></div><label class="chant-check"><input type="checkbox" id="chant-audio-loop" ${a.loop?'checked':''}> วนช่วง A–B (ตั้ง B มากกว่า A)</label><p class="muted">ไฟล์เสียงอยู่เฉพาะอุปกรณ์นี้ ไม่แนบไปกับไฟล์สำรองบทสวด</p></section>`;
   }
   function collectionPanel() {
     const members=collectionPacks(packs(),collectionId), index=members.findIndex(p=>p.id===packId);
@@ -162,9 +162,7 @@ export function createChantController({ storageKey, show, notify, onPackChange =
     const s = summary(), due = dueLines();
     const retainedAudio = audioOwner === `${key}:${packId}` ? document.querySelector('#chant-audio') : null;
     const retainedStatus = document.querySelector('#chant-audio-status')?.textContent;
-    const retainedVideo = videoOpen ? document.querySelector('.chant-video') : null;
     show(`<div class="heading"><div><div class="eyebrow">ซ้อมวันนี้ · ใช้จริงวันงาน</div><h1>ห้องฝึกท่องบทสวด</h1><p class="muted">${isKathina()?`เป้าหมายกฐิน ๑ พฤศจิกายน ๒๕๖๙ · ${daysToKathina()} วัน`:`${esc(chantCollections.find(([id])=>id===collectionId)?.[1] || 'บทสวดส่วนตัว')} · จำทีละวรรค เข้าใจทีละคำ`}</p></div><img class="chant-scene" src="./assets/kathina.svg" alt="น้องช้างกับนกช่วยกันซ้อมบทสวดหน้าศาลา" width="230" height="150"></div>${kathinaPdfPanel()}<div class="banner">ประวัติซ้อมบทสวดและเสียงเก็บเฉพาะเครื่องนี้ แยกตามบัญชีที่เข้าใช้ ยังไม่ซิงก์ข้ามเครื่อง ดาวน์โหลดไฟล์สำรองเมื่อซ้อมเสร็จ</div>${collectionPanel()}<div class="chant-pack-tabs">${collectionPacks(packs(),collectionId).filter(p=>!p.id.startsWith('custom-')).map(p=>`<button type="button" class="${p.id===packId?'active':''}" data-action="chant-pack:${p.id}">${esc(p.title)}</button>`).join('')}${button('+ เพิ่มบทสวดของฉัน','mode:create',true)}</div><label for="chant-pack-select">เลือกบทจากคลังของฉัน</label><select id="chant-pack-select">${collectionPacks(packs(),collectionId).map(p=>`<option value="${p.id}" ${p.id===packId?'selected':''}>${esc(p.title)}</option>`).join('')}</select><section class="chant-source"><h2>${esc(pack().title)}</h2><p>${esc(pack().intro)}</p><details class="chant-source-links"><summary>ฉบับที่ใช้และแหล่งอ้างอิง</summary><p>${esc(data.packs[packId]?.source || pack().source)}</p><p>${esc(pack().note)}</p>${chantSourceLinks(pack())}</details><span class="badge">${data.packs[packId]?.checked?'ผู้เรียนแจ้งว่าพระผู้กำกับตรวจต้นฉบับแล้ว':isKathina()?'ต้นฉบับฝึก · ตรวจเทียบฉบับที่วัดใช้':'ต้นฉบับส่วนตัว · รอผู้สอนตรวจ'}</span>${!complete()?'<p class="error">ชุดนี้ยังไม่ครบทั้งบท ซ้อมได้เฉพาะส่วนที่มี</p>':''}<div class="actions">${button('เริ่มฝึกวรรคนี้ ↓','focus-practice')}${button('เปิดบทเต็ม / เก็บไปซ้อม','mode:sheet',true)}${button('ปรับต้นฉบับ','mode:edit',true)}${button('เกมความหมาย','mode:vocab',true)}${button('ซ้อมต่อบท','mode:full',true)}${!packId.startsWith('custom-')?`<button class="button secondary" data-action="share-chant:${packId}">คัดลอกลิงก์ให้เพื่อน</button>`:''}</div><div class="chant-reported">${reportedComplete()?`<p><span class="badge">✓ คุณแจ้งว่าท่องบทนี้ได้แล้ว</span></p><p class="muted">บันทึกตามที่คุณแจ้ง แยกจากคะแนนเกมและการตรวจเสียง</p>${button('ยกเลิกสถานะที่แจ้ง','reported-clear',true)}`:`${button('ฉันท่องบทนี้ได้แล้ว','reported',true)}<p class="muted">แจ้งความก้าวหน้าได้โดยไม่สร้างคะแนนหรือผลตรวจเสียง</p>`}</div></section><div class="stats"><div class="stat"><span class="muted">พิมพ์จากความจำถูกล่าสุด</span><div class="value">${s.recalled}<small>/ ${lines().length} วรรค</small></div></div><div class="stat"><span class="muted">พระผู้กำกับตรวจเสียงแล้ว</span><div class="value">${s.spoken}<small>/ ${lines().length} วรรค</small></div><small>จากที่คุณแจ้ง</small></div><div class="stat"><span class="muted">ดาวการฝึกของฉัน</span><div class="value">${s.successes}<small>★</small></div><small>รอบที่ตอบถูก · แยกจาก XP และอันดับ</small></div></div><section class="chant-plan"><h3>${due.length?'วันนี้ยังมี '+due.length+' วรรคให้ทบทวน':'ทบทวนครบตามรอบนี้แล้ว'}</h3><p>${isKathina()?`ตั้งเป้าวรรคใหม่วันละ ${Math.max(1, Math.ceil((lines().length - s.recalled) / Math.max(1, daysToKathina() - 4)))} วรรค พร้อมทบทวนวรรคเดิม เว้น ๔ วันท้ายสำหรับเชื่อมบทและซ้อมกับพระผู้กำกับ`:'เลือกวรรคใหม่ตามกำลัง ทวนวรรคเดิมก่อน แล้วค่อยต่อบทที่ยาวขึ้น'} หลังท่องถูกจะนัดทบทวนอีก ๑ ชั่วโมง → ๑๒ ชั่วโมง → ๑ วัน → ๒ วัน</p>${button('ซ้อมวรรคที่ถึงเวลา →',`due`,false,!due.length)}<p class="muted">${s.whole?'พิมพ์ต่อส่วนที่มีได้ถูกแล้ว · ยังต้องตรวจเสียงและจังหวะกับพระผู้กำกับ':'ยังไม่มีรอบพิมพ์ต่อส่วนที่มีถูกทั้งหมด'} ผลเกมตรวจตัวอักษร การสวดออกเสียงและทำนองให้ผู้สอนช่วยฟัง</p></section><div id="chant-practice-area" tabindex="-1"><p class="muted">${esc(pack().title)} · ฝึกทีละวรรค</p>${practice()}</div><details class="panel"><summary>แผนที่วรรค · ดูความก้าวหน้า</summary><ol class="chant-map">${lines().map((l,i)=>`<li>${button(`${i+1}. ${esc(l.text.slice(0,55))}${l.text.length>55?'…':''}`,`line:${i}`,true)}<span class="muted">${stat(l).recall?.streak?'✓ ท่องถูกล่าสุด':'รอท่องเอง'}${stat(l).spoken?' · ตรวจเสียงแล้ว':''}</span></li>`).join('')}</ol></details>${audioPanel()}${backupPanel()}`);
-    if (retainedVideo) document.querySelector('.chant-video')?.replaceWith(retainedVideo);
     if (retainedAudio?.src) { document.querySelector('#chant-audio').replaceWith(retainedAudio); document.querySelector('#chant-audio-status').textContent = retainedStatus; }
     else mountAudio();
   }
@@ -191,9 +189,8 @@ export function createChantController({ storageKey, show, notify, onPackChange =
     else if (verb === 'reported') { data.reported[packId] = { at: Date.now(), text: lines().map(l => l.text).join('\n') }; save(); notify('บันทึกตามที่คุณแจ้งว่าท่องบทนี้ได้แล้ว โดยไม่เพิ่มคะแนนเกม'); }
     else if (verb === 'reported-clear') { delete data.reported[packId]; save(); }
     else if (verb === 'focus-practice') { const area=document.querySelector('#chant-practice-area'); area?.focus({preventScroll:true}); area?.scrollIntoView({behavior:'smooth',block:'start'}); return; }
-    else if (verb === 'video') { videoOpen=!videoOpen; }
-    else if (verb === 'collection') { const members=collectionPacks(packs(),arg); if(!members.length)return; leave();videoOpen=false;collectionId=arg; if(!members.some(p=>p.id===packId))packId=members[0].id;start('read',0);save(); }
-    else if (verb === 'pack') { if (!packs().some(p=>p.id===arg)) return; leave(); videoOpen=false; packId=arg; collectionId=collectionForPack(pack(),collectionId); start('read',0); save(); }
+    else if (verb === 'collection') { const members=collectionPacks(packs(),arg); if(!members.length)return; leave();collectionId=arg; if(!members.some(p=>p.id===packId))packId=members[0].id;start('read',0);save(); }
+    else if (verb === 'pack') { if (!packs().some(p=>p.id===arg)) return; leave(); packId=arg; collectionId=collectionForPack(pack(),collectionId); start('read',0); save(); }
     else if (verb === 'line') { start('read',Number(arg)); save(); }
     else if (verb === 'mode') { if (!['read','order','cloze','recall','full','vocab','edit','sheet','create'].includes(arg)) return; start(arg); }
     else if (verb === 'due') start('recall',dueLines()[0]?.i || 0);
@@ -270,7 +267,7 @@ export function createChantController({ storageKey, show, notify, onPackChange =
   }
   async function change(event) {
     load(); const target=event.target;
-    if(target.id==='chant-pack-select') { if(!packs().some(p=>p.id===target.value))return; leave();videoOpen=false;packId=target.value;collectionId=collectionForPack(pack(),collectionId);start('read',0);save();render(); }
+    if(target.id==='chant-pack-select') { if(!packs().some(p=>p.id===target.value))return; leave();packId=target.value;collectionId=collectionForPack(pack(),collectionId);start('read',0);save();render(); }
     else if(target.id==='chant-spoken') {
       data.stats[packId] ||= {}; const k=lineKey(line()); data.stats[packId][k] ||= {}; data.stats[packId][k].spoken=target.checked; save(); render();
     } else if(target.id==='chant-import') {

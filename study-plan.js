@@ -17,6 +17,8 @@ export const phases = [
 ];
 // Original short recall exercises, based on examples already taught in this course.
 // Answers are learning guides, not official marking schemes.
+export const planFocusOptions=Object.freeze({balanced:'ตามแผนเดิม · สลับหมวด',verbs:'เน้นอาขยาต',writing:'เน้นเขียนแจกวิภัตติ',translation:'เน้นแปลบาลีเป็นไทย'});
+const focusLessons={verbs:['verb-parts','verb-person-drill','passive'],writing:['cases','dative','genitive'],translation:['translation-method','negation-links','translation-boss']};
 const coreRecallUnits = [
  {id:'roles',title:'วิภัติ 1: ใครทำ ทำอะไร ใช้อะไร',lesson:'cases',intro:'เริ่มจากหน้าที่สามอย่างในประโยค แล้วค่อยเรียกชื่อวิภัติ อย่าใช้รูปลงท้ายเพียงอย่างเดียวตัดสินทุกคำ',prompt:'เขียนรูปของ purisa ที่ใช้เป็นปฐมา ทุติยา และตติยา เอกวจนะ พร้อมบอกความหมายหรือหน้าที่ของแต่ละรูป',model:'ปุริโส (puriso): ปฐมา เอกวจนะ ใช้เป็นประธานในตัวอย่าง\nปุริสํ (purisaṃ): ทุติยา เอกวจนะ ใช้เป็นกรรมในตัวอย่าง\nปุริเสน (purisena): ตติยา เอกวจนะ ด้วย/โดยผู้ชาย ขึ้นกับประโยค',checks:['เขียนรูปทั้งสามเองก่อนดูเฉลย','ระบุวิภัติและวจนะถูก','บอกหน้าที่พร้อมบริบทได้']},
  {id:'recipient',title:'วิภัติ 2: แก่ใคร หรือของใคร',lesson:'genitive',intro:'รูปที่เห็นอาจตรงกัน แต่ความสัมพันธ์ในประโยคต่างกัน ฝึกอธิบายหน้าที่ก่อนจำเป็นคำแปลตายตัว',prompt:'อธิบายความต่างระหว่างจตุตถีกับฉัฏฐี และเหตุใดจึงต้องอ่านบริบทเมื่อพบรูปลงท้าย -ssa',model:'จตุตถีใช้แสดงผู้รับหรือผู้ที่การกระทำมุ่งให้ เช่น แก่… ส่วนฉัฏฐีใช้แสดงความเกี่ยวข้อง เช่น ของ… รูป -ssa ในแบบนามที่เรียนใช้ได้ทั้งจตุตถีและฉัฏฐีเอกวจนะ จึงต้องดูข้อความที่สัมพันธ์กัน ไม่ฟันธงจากรูปอย่างเดียว',checks:['แยกผู้รับกับความเป็นเจ้าของได้','รู้ว่ารูปตรงกันได้','อธิบายว่าต้องใช้บริบทอย่างไร']},
@@ -33,7 +35,7 @@ export function validatePlan(raw = {}) {
  const time = value => /^([01]\d|2[0-3]):[0-5]\d$/.test(value) ? value : null;
  const today = bangkokDay();
  const startDay = /^\d{4}-\d{2}-\d{2}$/.test(settings.startDay) && Number.isFinite(dayNumber(settings.startDay)) && settings.startDay >= PLAN_START && settings.startDay <= LAST_STUDY_DAY ? settings.startDay : (today < PLAN_START ? PLAN_START : today > LAST_STUDY_DAY ? LAST_STUDY_DAY : today);
- return {version:1,settings:{startDay,morning:time(settings.morning)||'09:00',evening:time(settings.evening)||'19:00',minutes:[20,45,60].includes(settings.minutes)?settings.minutes:45,retreat:settings.retreat===true},
+ return {version:1,settings:{startDay,morning:time(settings.morning)||'09:00',evening:time(settings.evening)||'19:00',minutes:[20,45,60].includes(settings.minutes)?settings.minutes:45,retreat:settings.retreat===true,...(Object.hasOwn(planFocusOptions,settings.focus)&&settings.focus!=='balanced'?{focus:settings.focus}:{})},
  records:Array.isArray(raw.records)?raw.records.filter(r=>r&&recallUnits.some(u=>u.id===r.unit)&&/^\d{4}-\d{2}-\d{2}$/.test(r.day)&&Number.isFinite(dayNumber(r.day))&&typeof r.answer==='string'&&['again','good'].includes(r.result)).slice(-500).map(r=>({unit:r.unit,day:r.day,answer:r.answer.slice(0,6000),result:r.result})):[],
  checks:raw.checks&&typeof raw.checks==='object'&&!Array.isArray(raw.checks)?Object.fromEntries(Object.entries(raw.checks).filter(([k,v])=>/^\d{4}-\d{2}-\d{2}:(grammar|translation|teacher)$/.test(k)&&typeof v==='boolean')):{},
  drafts:raw.drafts&&typeof raw.drafts==='object'?Object.fromEntries(recallUnits.map(u=>[u.id,typeof raw.drafts[u.id]==='string'?raw.drafts[u.id].slice(0,6000):''])):{} };
@@ -67,7 +69,10 @@ export function planDay(day, settings) {
  const light=settings.retreat&&day>='2026-12-13'&&day<='2026-12-27';
  const phaseIndex=phases.indexOf(phase);
  const base=light?10:weekday===6?Math.max(60,settings.minutes):weekday===0?Math.min(30,settings.minutes):settings.minutes;
- const lesson=phase.lessons[Math.floor(dayNumber(day)-dayNumber(phase.from))%phase.lessons.length];
+ const ordinal=Math.floor(dayNumber(day)-dayNumber(PLAN_START));
+ const chosen=Object.hasOwn(focusLessons,settings.focus)?focusLessons[settings.focus]:null;
+ const targeted=chosen&&!light&&phaseIndex<5&&ordinal%2===0;
+ const lesson=targeted?chosen[Math.floor(ordinal/2)%chosen.length]:phase.lessons[Math.floor(dayNumber(day)-dayNumber(phase.from))%phase.lessons.length];
  const recall=coreRecallUnits[Math.floor(dayNumber(day)-dayNumber(PLAN_START))%coreRecallUnits.length].id;
  return {day,phase,light,recall,sourceYear:2560+(Math.floor(dayNumber(day)-dayNumber(PLAN_START))%10),minutes:base,morningMinutes:Math.ceil(base*2/3),eveningMinutes:Math.floor(base/3),
  lesson,
